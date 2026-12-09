@@ -33,7 +33,7 @@
             }
             #toolbar .toolbar__item {
                 @include neo-highcontrast-icon;
-                &#barWorkspace {
+                &#barMainMenu {
                     .toolbar__text {
                         color: var(--_highcontrast-on-bg);
                     }
