@@ -41,12 +41,13 @@ function isPdfExportPage(sourceId: number): boolean {
   const parentPattern = new RegExp(`\\bparentWindowId\\s*:\\s*${sourceId}\\b`);
   return Array.from(document.scripts).some(script => parentPattern.test(script.textContent ?? ''));
 }
-function collectPdfAppearance(config: Config): PdfAppearanceSnapshot {
+function collectPdfAppearance(config: Config, compact: boolean): PdfAppearanceSnapshot {
   const snapshot: PdfAppearanceSnapshot = {
     classes: ['neo-enabled', 'neo-mode-light'],
     styles: [{ key: 'base', css: baseCss }],
     variables: [],
   };
+  if (compact) snapshot.classes.push('neo-pdfexport-density-compact');
   const addPreset = (preset: Preset): void => {
     snapshot.classes.push(`neo-palette-${preset.key}`);
     if (preset.group) snapshot.classes.push(`neo-palette-group-${preset.group}`);
@@ -133,6 +134,7 @@ function watchExportWindow(window: ExportWindow, bridge: ExportRemote, isCurrent
   if (contents.isDestroyed() || pendingWindows.has(contents)) return;
   const sourceId = bridge.getCurrentWebContents().id;
   if (contents.id === sourceId) return;
+  const compact = document.documentElement.dataset.uiDensity === 'compact';
   const detach = (): void => {
     pendingWindows.delete(contents);
     if (contents.isDestroyed()) return;
@@ -149,7 +151,7 @@ function watchExportWindow(window: ExportWindow, bridge: ExportRemote, isCurrent
         if (matches !== true || !isCurrent() || contents.isDestroyed()) return;
         const config = await loadConfig();
         if (!isCurrent() || contents.isDestroyed()) return;
-        const snapshot = collectPdfAppearance(config);
+        const snapshot = collectPdfAppearance(config, compact);
         return contents.executeJavaScript(`(${applyPdfAppearance.toString()})(${JSON.stringify(snapshot)})`);
       }).catch(() => {});
     } catch {}

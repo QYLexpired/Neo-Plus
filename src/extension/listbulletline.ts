@@ -210,6 +210,7 @@ function enableListBulletLine(): void {
   applyDrawClass();
   fetchMonitor.attach();
   bindSelectionChange();
+  window.addEventListener('resize', scheduleBulletLineRefresh);
 }
 export function initListBulletLine(): Promise<void> {
   const revision = ++configRevision;
@@ -292,6 +293,7 @@ export function destroyListBulletLine(): void {
   configRevision += 1;
   removeCss('extension-listbulletline');
   fetchMonitor.detach();
+  window.removeEventListener('resize', scheduleBulletLineRefresh);
   document.documentElement?.classList.remove('neo-listbulletline');
   document.body.classList.remove('neo-listbulletline-draw-on');
   unbindSelectionChange();

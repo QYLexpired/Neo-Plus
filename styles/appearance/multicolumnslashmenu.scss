@@ -7,7 +7,7 @@
             width: 800px;
             max-width: none;
             max-height: calc(100vh - var(--neo-topbar-fusion-height, 42px) - 8px);
-            padding: 8px;
+            padding: var(--_menu-padding, 8px);
             & > div {
                 column-count: 5;
                 column-gap: 8px;
