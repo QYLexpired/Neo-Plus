@@ -335,7 +335,25 @@ let menuListenerInitialized = false;
 let inputHandler: ((e: Event) => void) | null = null;
 let clickHandler: ((e: Event) => void) | null = null;
 let changeHandler: ((e: Event) => void) | null = null;
-let dblclickHandler: ((e: Event) => void) | null = null;
+export function bindPaletteSliderReset(element: HTMLElement, defaultValue: number): void {
+  const slider = element.querySelector<HTMLInputElement>('input[type="range"]');
+  const action = element.querySelector<SVGSVGElement>('[data-neo-slider-reset]');
+  if (!slider || !action) return;
+  const reset = (event: Event): void => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!menuListenerInitialized || getComputedStyle(element).pointerEvents === 'none') return;
+    slider.value = String(defaultValue);
+    slider.dispatchEvent(new Event('input', { bubbles: true }));
+    slider.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  action.setAttribute('role', 'button');
+  action.setAttribute('tabindex', '0');
+  action.addEventListener('click', reset);
+  action.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' || event.key === ' ') reset(event);
+  });
+}
 function handleSliderInput(target: HTMLInputElement, cssVar: string, configKey: ReturnType<typeof getSaturationKey> | ReturnType<typeof getBrightnessKey>, label: string): void {
   const num = parseFloat(target.value);
   document.documentElement.style.setProperty(cssVar, target.value);
@@ -377,23 +395,9 @@ export function initPaletteMenuEvents(i18n: Record<string, string>): void {
     if (dataId !== 'neo-basecustom-button') return;
     e.stopPropagation();
   };
-  dblclickHandler = (e: Event) => {
-    const target = e.target as HTMLElement;
-    const menuItem = target.closest('[data-id]') as HTMLElement | null;
-    if (!menuItem) return;
-    const dataId = menuItem.getAttribute('data-id');
-    if (dataId === 'neo-saturation-button' && target instanceof HTMLInputElement && target.type === 'range') {
-      target.value = '1';
-      handleSliderInput(target, '--neo-saturation', getSaturationKey(getThemeMode()), i18n.saturation);
-    } else if (dataId === 'neo-brightness-button' && target instanceof HTMLInputElement && target.type === 'range') {
-      target.value = '0';
-      handleSliderInput(target, '--neo-brightness', getBrightnessKey(getThemeMode()), i18n.brightness);
-    }
-  };
   document.addEventListener('input', inputHandler, true);
   document.addEventListener('change', changeHandler, true);
   document.addEventListener('click', clickHandler, true);
-  document.addEventListener('dblclick', dblclickHandler, true);
 }
 export function destroyPaletteMenuEvents(): void {
   flushConfigSave();
@@ -409,15 +413,11 @@ export function destroyPaletteMenuEvents(): void {
     document.removeEventListener('click', clickHandler, true);
     clickHandler = null;
   }
-  if (dblclickHandler) {
-    document.removeEventListener('dblclick', dblclickHandler, true);
-    dblclickHandler = null;
-  }
   menuListenerInitialized = false;
 }
 export { createBaseCustomPickerHTML, getBaseCustomColor } from './basecustom';
-export { createSaturationSliderHTML } from './saturation';
-export { createBrightnessSliderHTML } from './brightness';
+export { createSaturationSliderHTML, defaultSaturation } from './saturation';
+export { createBrightnessSliderHTML, defaultBrightness } from './brightness';
 export { onInvertClick } from './invert';
 export { onHighContrastClick } from './highcontrast';
 export function initPalette(): Promise<void> | void {

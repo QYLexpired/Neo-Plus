@@ -249,36 +249,44 @@ function encodePngDataUrl(rgba: Uint8ClampedArray, width: number, height: number
   }
   return 'data:image/png;base64,' + Buffer.from(out).toString('base64');
 }
-const presets: LiquidGlassConfig[] = Array.from({ length: 10 }, (_, index) => {
-  const width = (index + 1) * 500;
-  return {
-    width,
-    height: 80,
-    borderRadius: 0,
-    bezelWidth: 20,
-    refractionEdge: 'bottom',
-    thickness: 24,
-    strength: 1.3,
-    dispersion: 0.08,
-    ior: 1.5,
-    profileType: 'convex-round',
-    dpr: 2,
-    filterId: `neo-superfusion-liquidglass-${width}`,
-  };
-});
+const widthStep = 500;
+const maxPresetWidth = 5000;
+const presetSizes = [
+  { height: 80, suffix: '' },
+  { height: 64, suffix: '-compact' },
+];
+const presets: LiquidGlassConfig[] = presetSizes.flatMap(({ height, suffix }) =>
+  Array.from({ length: maxPresetWidth / widthStep }, (_, index) => {
+    const width = (index + 1) * widthStep;
+    return {
+      width,
+      height,
+      borderRadius: 0,
+      bezelWidth: 20,
+      refractionEdge: 'bottom',
+      thickness: 24,
+      strength: 1.3,
+      dispersion: 0.08,
+      ior: 1.5,
+      profileType: 'convex-round',
+      dpr: 2,
+      filterId: `neo-superfusion-liquidglass-${width}${suffix}`,
+    };
+  }),
+);
 function escapeTemplate(s: string): string {
   return s.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$\{/g, '\\${');
 }
 function generate(): void {
-  const entries = presets.map((cfg, index) => {
+  const entries = presets.map(cfg => {
     const config = resolveConfig(cfg);
     const map = computeDisplacementMap({
       ...config,
       width: config.refractionEdge === 'bottom' ? 1 : config.width,
     });
     const url = encodePngDataUrl(map.data, map.width, map.height);
-    const filter = buildFilterMarkup(config, url, map.maxDisplacementPx, config.refractionEdge === 'bottom' && index === presets.length - 1);
-    return { id: config.filterId, width: config.width, filter };
+    const filter = buildFilterMarkup(config, url, map.maxDisplacementPx, config.refractionEdge === 'bottom' && config.width === maxPresetWidth);
+    return { id: config.filterId, filter };
   });
   const body = entries
     .map(({ id, filter }) => `  '${id}': \`${escapeTemplate(filter)}\`,`)

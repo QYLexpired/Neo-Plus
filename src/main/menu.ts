@@ -1,7 +1,7 @@
 import { Menu } from 'siyuan';
 import { getPlugin } from './context';
 import { loadConfig } from './data';
-import { createBrightnessSliderHTML, createBaseCustomPickerHTML, createSaturationSliderHTML, getPresetMenuItems, getBaseCustomColor, onInvertClick, onHighContrastClick, switchToPlan } from '../palette/manager';
+import { bindPaletteSliderReset, createBrightnessSliderHTML, createBaseCustomPickerHTML, createSaturationSliderHTML, defaultBrightness, defaultSaturation, getPresetMenuItems, getBaseCustomColor, onInvertClick, onHighContrastClick, switchToPlan } from '../palette/manager';
 import { showBaseFollowBannerSettings } from '../palette/basefollowbanner';
 import { showFreeSettings } from '../palette/free';
 import { showRandomSettings } from '../palette/random';
@@ -23,6 +23,12 @@ import { onSidebarMuteClick } from '../interface/sidebarmute';
 import { onHideToolbarClick } from '../interface/hidetoolbar';
 import { createSettingsMenuLabel } from '../modules/menusettings';
 import { createNeoLifecycleGuard } from './lifecycle';
+function createPaletteSliderMenuLabel(sliderLabel: string, resetLabel: string): string {
+  return `<div class="fn__flex" style="align-items: center; width: 100%; white-space: normal;">
+    ${sliderLabel}
+    <svg class="b3-menu__icon neo-menu-item-second-icon fn__pointer ariaLabel" aria-label="${resetLabel}" data-neo-slider-reset><use xlink:href="#iconRefresh"></use></svg>
+  </div>`;
+}
 export function buildMenu(
   onClose?: () => void,
 ): Menu {
@@ -37,90 +43,105 @@ export function buildMenu(
     onClose?.();
   });
   menu.addItem({
-    id: 'neo-random-button',
-    icon: 'iconDices',
-    label: createSettingsMenuLabel(
-      'random',
-      i18n.random,
-      i18n.randomSettings,
-      showRandomSettings,
-    ),
-    click: () => {
-      switchToPlan('random');
-      return true;
-    },
+    type: 'empty',
+    label: `<div class="neo-menu-group-title">${i18n.paletteMenuSchemesHeading}</div>`,
   });
   menu.addItem({
     id: 'neo-scheme-button',
     icon: 'iconNeoPalette',
-    label: i18n.colorScheme,
+    label: i18n.paletteMenuPresets,
     submenu: getPresetMenuItems(i18n, () => menu.close()),
-  });
-  menu.addItem({
-    id: 'neo-free-button',
-    icon: 'iconNeoFreePalette',
-    label: createSettingsMenuLabel(
-      'free',
-      i18n.freePalette,
-      i18n.freePaletteSettings,
-      showFreeSettings,
-    ),
-    click: () => {
-      switchToPlan('free');
-      return true;
-    },
   });
   const configPromise = loadConfig();
   const isCurrent = createNeoLifecycleGuard();
   menu.addItem({
-    id: 'neo-base-button',
-    icon: 'iconNeoBasePalette',
-    label: i18n.basePalette,
+    id: 'neo-morepalettes-button',
+    icon: 'iconMore',
+    label: i18n.paletteMenuOtherSchemes,
     submenu: [
       {
-        id: 'neo-basecustom-button',
-        iconHTML: createBaseCustomPickerHTML(),
-        label: i18n.basecustom,
-        bind: (element) => {
-          configPromise.then((config) => {
-            if (!isCurrent() || !menuActive) return;
-            const colorInput = element.querySelector<HTMLInputElement>('input[type="color"]');
-            if (colorInput) colorInput.value = getBaseCustomColor(config);
-          });
-        },
+        id: 'neo-random-button',
+        icon: 'iconDices',
+        label: createSettingsMenuLabel(
+          'random',
+          i18n.random,
+          i18n.randomSettings,
+          showRandomSettings,
+        ),
         click: () => {
-          switchToPlan('basecustom');
-          const colorInput = document.querySelector<HTMLInputElement>('[data-id="neo-basecustom-button"] input[type="color"]');
-          colorInput?.click();
+          switchToPlan('random');
           return true;
         },
       },
       {
-        id: 'neo-basefollowbanner-button',
-        icon: '',
+        id: 'neo-base-button',
+        icon: 'iconNeoBasePalette',
+        label: i18n.basePalette,
+        submenu: [
+          {
+            id: 'neo-basecustom-button',
+            iconHTML: createBaseCustomPickerHTML(),
+            label: i18n.basecustom,
+            bind: (element) => {
+              configPromise.then((config) => {
+                if (!isCurrent() || !menuActive) return;
+                const colorInput = element.querySelector<HTMLInputElement>('input[type="color"]');
+                if (colorInput) colorInput.value = getBaseCustomColor(config);
+              });
+            },
+            click: () => {
+              switchToPlan('basecustom');
+              const colorInput = document.querySelector<HTMLInputElement>('[data-id="neo-basecustom-button"] input[type="color"]');
+              colorInput?.click();
+              return true;
+            },
+          },
+          {
+            id: 'neo-basefollowbanner-button',
+            icon: '',
+            label: createSettingsMenuLabel(
+              'basefollowbanner',
+              i18n.basefollowbanner,
+              i18n.basefollowbannerSettings,
+              showBaseFollowBannerSettings,
+            ),
+            click: () => {
+              switchToPlan('basefollowbanner');
+              return true;
+            },
+          },
+          ...(isDesktop() ? [{
+            id: 'neo-basefollowsystem-button',
+            icon: '',
+            label: i18n.basefollowsystem,
+            click: () => {
+              switchToPlan('basefollowsystem');
+              return true;
+            },
+          }] : []),
+        ],
+      },
+      {
+        id: 'neo-free-button',
+        icon: 'iconNeoFreePalette',
         label: createSettingsMenuLabel(
-          'basefollowbanner',
-          i18n.basefollowbanner,
-          i18n.basefollowbannerSettings,
-          showBaseFollowBannerSettings,
+          'free',
+          i18n.freePalette,
+          i18n.freePaletteSettings,
+          showFreeSettings,
         ),
         click: () => {
-          switchToPlan('basefollowbanner');
+          switchToPlan('free');
           return true;
         },
       },
-      ...(isDesktop() ? [{
-        id: 'neo-basefollowsystem-button',
-        icon: '',
-        label: i18n.basefollowsystem,
-        click: () => {
-          switchToPlan('basefollowsystem');
-          return true;
-        },
-      }] : []),
     ],
   });
   menu.addSeparator();
+  menu.addItem({
+    type: 'empty',
+    label: `<div class="neo-menu-group-title">${i18n.paletteMenuDetailsHeading}</div>`,
+  });
   if (getThemeMode() === 'dark') {
     menu.addItem({
       id: 'neo-invert-button',
@@ -145,22 +166,28 @@ export function buildMenu(
   menu.addItem({
     id: 'neo-saturation-button',
     icon: 'iconNeoSaturation',
-    label: createSaturationSliderHTML(i18n),
+    label: createPaletteSliderMenuLabel(createSaturationSliderHTML(i18n), i18n.saturationReset),
     type: 'readonly',
     bind: (element) => {
       if (isMobile()) element.style.paddingInline = '8px';
+      bindPaletteSliderReset(element, defaultSaturation);
     },
   });
   menu.addItem({
     id: 'neo-brightness-button',
     icon: 'iconNeoBrightness',
-    label: createBrightnessSliderHTML(i18n),
+    label: createPaletteSliderMenuLabel(createBrightnessSliderHTML(i18n), i18n.brightnessReset),
     type: 'readonly',
     bind: (element) => {
       if (isMobile()) element.style.paddingInline = '8px';
+      bindPaletteSliderReset(element, defaultBrightness);
     },
   });
   menu.addSeparator();
+  menu.addItem({
+    type: 'empty',
+    label: `<div class="neo-menu-group-title">${i18n.appearanceInteractionHeading}</div>`,
+  });
   menu.addItem({
     id: 'neo-interface-button',
     icon: 'iconNeoInterface',

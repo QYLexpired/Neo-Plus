@@ -1,20 +1,22 @@
 @use "manager" as *;
 .neo-multicolumnslashmenu {
     @include appearance-common('[data-id="neo-multicolumnslashmenu-button"]', '[data-id="neo-appearance-button"]');
-    @mixin multicol-menu($min-width, $column-width) {
-        .protyle-hint.hint--menu {   
-            max-height: min(80vh, 550px);
-            max-width: unset;
+    @media screen and (min-width: 1000px) {
+        .protyle-hint.hint--menu {
+            box-sizing: border-box;
+            width: 800px;
+            max-width: none;
+            max-height: calc(100vh - var(--neo-topbar-fusion-height, 42px) - 8px);
             padding: 8px;
             & > div {
-                min-width: $min-width;
+                column-count: 5;
+                column-gap: 8px;
                 column-rule: 1px outset var(--b3-border-color-trans);
-                column-width: $column-width;
-                & > .b3-menu__separator { 
-                    margin: 4px 4px;
+                & > .b3-menu__separator {
+                    margin: 4px;
                     width: calc(100% - 8px);
                 }
-                & > .b3-list-item { 
+                & > .b3-list-item {
                     margin: 1px auto;
                     width: 100% !important;
                     &:first-child {
@@ -26,8 +28,5 @@
                 }
             }
         }
-    }
-    @media screen and (min-width: 1000px) { 
-        @include multicol-menu(800px, 150px); 
     }
 }

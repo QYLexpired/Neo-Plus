@@ -1,6 +1,6 @@
 @use "manager" as *;
 .neo-palette-basecustom:not(.neo-palette-random) {
-    @include palette-common("[data-id=\"neo-basecustom-button\"]", "[data-id=\"neo-base-button\"]");
+    @include palette-common("[data-id=\"neo-basecustom-button\"]", "[data-id=\"neo-base-button\"]", "[data-id=\"neo-morepalettes-button\"]");
     [data-id="neo-basecustom-button"]::before {
         content: "";
     }

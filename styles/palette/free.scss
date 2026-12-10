@@ -1,4 +1,4 @@
 @use "manager" as *;
 .neo-palette-free {
-    @include palette-common('[data-id="neo-free-button"]');
+    @include palette-common('[data-id="neo-free-button"]', '[data-id="neo-morepalettes-button"]');
 }
