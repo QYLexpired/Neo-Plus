@@ -24,6 +24,7 @@
                     .item {
                         margin: 3px 6px !important;
                         width: calc(100% - 12px);
+                        min-width: 0;
                         max-width: unset;
                         &:first-child {
                             margin-top: 6px !important;

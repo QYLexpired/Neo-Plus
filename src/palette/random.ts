@@ -9,7 +9,7 @@ import type { Preset, ThemeMode } from './presets';
 import { createNeoLifecycleGuard } from '../main/lifecycle';
 import { enableInvert, destroyInvert } from './invert';
 import { enableHighContrast, destroyHighContrast } from './highcontrast';
-import { getFreePresetColors, applyCoreColors, clearCoreColors } from './free';
+import { getFreePresetColors, getFreePresetCss, applyCoreColors, clearCoreColors, applyFreePresetCss, clearFreePresetCss } from './free';
 type RandomPool = 'preset' | 'free' | 'basecustom' | 'library';
 const randomPools: RandomPool[] = ['preset', 'free', 'basecustom', 'library'];
 let randomScope: RandomPool[] = [...randomPools];
@@ -480,6 +480,7 @@ export function destroyRandom(): void {
   html.style.removeProperty('--neo-saturation');
   html.style.removeProperty('--neo-brightness');
   clearCoreColors();
+  clearFreePresetCss();
   html.classList.remove('neo-palette-free');
   destroyInvert();
   destroyHighContrast();
@@ -549,6 +550,7 @@ function applyRandomCoreColors(config: Config, mode: ThemeMode, pool: 'free' | '
     applyCoreColors(colors);
   }
   document.documentElement.classList.add('neo-palette-free');
+  if (pool === 'free') applyFreePresetCss(getFreePresetCss(config, mode, selected));
   lastState = { type: pool, sourceKey: selected, sourceName: name, inverted: finalInverted, highContrast: finalHighContrast };
 }
 function applyBaseCustomRandom(): void {
@@ -587,6 +589,7 @@ function applyRandom(config: Config): void {
   html.style.removeProperty('--neo-saturation');
   html.style.removeProperty('--neo-brightness');
   clearCoreColors();
+  clearFreePresetCss();
   destroyInvert();
   destroyHighContrast();
   const pool = pickRandomPool(config, mode);

@@ -3,6 +3,7 @@ import { normalizeElementConfig } from '../appearance/element';
 import { coreColorVariables, type Preset } from '../palette/definitions';
 import { getCurrentPlan, getBuiltinPresets, getPresetKey } from '../palette/presets';
 import { getLibraryPresets } from '../palette/library';
+import { getFreePresetCss } from '../palette/free';
 import { baseCss } from './csschunks';
 import { isDesktop } from './env';
 interface ExportWebContents {
@@ -70,6 +71,8 @@ function collectPdfAppearance(config: Config, compact: boolean): PdfAppearanceSn
           snapshot.variables.push({ name: coreColorVariables[key], value });
         }
       }
+      const css = getFreePresetCss(config, 'light', name);
+      if (css.trim()) snapshot.styles.push({ key: 'palette-free-custom-css', css });
     } else if (plan === 'basecustom' && config['basecustom-color-light']) {
       snapshot.variables.push({ name: '--neo-base', value: config['basecustom-color-light'] });
     }

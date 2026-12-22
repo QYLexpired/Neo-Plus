@@ -29,6 +29,7 @@ export type PresetTextureSettings = Record<string, PresetTextureSettingValue>;
 export type PresetTextureSettingsMap = Record<string, PresetTextureSettings>;
 export type CoreColorKey = 'base' | 'accent' | 'background' | 'surface' | 'onbackground';
 export type CoreColors = Partial<Record<CoreColorKey, string>>;
+export type FreePreset = CoreColors & { css?: string };
 const booleanConfigKeys = [
   'invert-light',
   'invert-dark',
@@ -62,8 +63,8 @@ export interface Config extends Partial<Record<(typeof booleanConfigKeys)[number
   'saturation-dark'?: number;
   'brightness-light'?: number;
   'brightness-dark'?: number;
-  'free-presets-light'?: Record<string, CoreColors>;
-  'free-presets-dark'?: Record<string, CoreColors>;
+  'free-presets-light'?: Record<string, FreePreset>;
+  'free-presets-dark'?: Record<string, FreePreset>;
   'free-preset-current-light'?: string;
   'free-preset-current-dark'?: string;
   'preset-light'?: string;

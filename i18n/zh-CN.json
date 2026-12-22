@@ -96,6 +96,8 @@
   "freePresetSelectTip": "选择已保存的方案",
   "freePresetSearch": "搜索方案",
   "freeColorGroupTitle": "关键色值",
+  "freeCssGroupTitle": "CSS 代码",
+  "freeCssTip": "可选项，更新或确定后生效",
   "freeBase": "基础色",
   "freeBaseTip": "可设置为任意色值",
   "freeAccent": "强调色",

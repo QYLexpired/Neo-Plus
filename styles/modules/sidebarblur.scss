@@ -1,0 +1,62 @@
+@property --_sidebarblur-amount {
+    syntax: "<number>";
+    inherits: false;
+    initial-value: 0;
+}
+.neo-enabled .neo-sidebarblur {
+    --_sidebarblur-band: 60%;
+    #sidebar,
+    #sidebarRight {
+        --_sidebarblur-side: left;
+        --_sidebarblur-edge: calc((100% + var(--_sidebarblur-band)) * var(--_sidebarblur-amount) - var(--_sidebarblur-offset));
+        --_sidebarblur-strength: clamp(0, 4 * var(--_sidebarblur-amount), 1);
+        --_shift: min(62% * var(--_sidebarblur-amount), 310% * (1 - var(--_sidebarblur-amount)));
+        --_sidebarblur-offset: calc(100% * var(--_sidebarblur-amount) - var(--_shift));
+        --_sidebarblur-feather: clamp(0%, 100% * var(--_sidebarblur-amount), 40%);
+        mask-image: linear-gradient(to var(--_sidebarblur-side), transparent calc(var(--_sidebarblur-feather) - 40%), black var(--_sidebarblur-feather));
+        translate: var(--_shift) 0;
+        opacity: clamp(0, 1.8 - 2 * var(--_sidebarblur-amount), 1);
+        filter: blur(max(0px, 4px * var(--_sidebarblur-amount) - 1.4px));
+        transition: transform 0.15s var(--neo-ease-out-3), --_sidebarblur-amount 0.15s var(--neo-ease-out-3);
+        &.side-panel--swiping {
+            transition: none;
+        }
+    }
+    #sidebarRight {
+        --_sidebarblur-side: right;
+        translate: calc(-1 * var(--_shift)) 0;
+    }
+    #sidebar::after,
+    #sidebarRight::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        opacity: var(--_sidebarblur-strength);
+        backdrop-filter: blur(3px);
+        mask-image: linear-gradient(to var(--_sidebarblur-side), black calc(var(--_sidebarblur-edge) - var(--_sidebarblur-band)), transparent var(--_sidebarblur-edge));
+    }
+    .side-mask {
+        --_edge: calc((100% + var(--_sidebarblur-band)) * var(--_sidebarblur-amount));
+        opacity: clamp(0, 6 * var(--_sidebarblur-amount), 1) !important;
+        backdrop-filter: blur(9px);
+        mask-image: linear-gradient(to var(--_sidebarblur-direction, right), black calc(var(--_edge) - var(--_sidebarblur-band)), transparent var(--_edge));
+        transition: --_sidebarblur-amount 0.15s var(--neo-ease-out-3);
+        @starting-style {
+            --_sidebarblur-amount: 0 !important;
+        }
+        &.side-mask--swiping {
+            transition: none;
+        }
+    }
+    & > #editor,
+    & > #empty,
+    & > #mobileBottomBar {
+        filter: var(--_sidebarblur-content, none);
+        transition: filter 0.15s var(--neo-ease-out-3);
+        &.neo-sidebarblur-swiping {
+            transition: none;
+        }
+    }
+}

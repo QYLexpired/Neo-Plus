@@ -96,6 +96,8 @@
   "freePresetSelectTip": "Select saved preset",
   "freePresetSearch": "Search presets",
   "freeColorGroupTitle": "Key Colors",
+  "freeCssGroupTitle": "CSS Code",
+  "freeCssTip": "Optional. Takes effect after Update or Confirm.",
   "freeBase": "Base color",
   "freeBaseTip": "Any color value is fine",
   "freeAccent": "Accent color",
