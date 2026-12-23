@@ -1,4 +1,5 @@
 import { loadConfig, type Config } from '../main/data';
+import { getPlugin } from '../main/context';
 import { normalizeElementConfig } from '../appearance/element';
 import { coreColorVariables, type Preset } from '../palette/definitions';
 import { getCurrentPlan, getBuiltinPresets, getPresetKey } from '../palette/presets';
@@ -30,6 +31,7 @@ interface PdfAppearanceSnapshot {
   classes: string[];
   styles: { key: string; css: string }[];
   variables: { name: string; value: string }[];
+  printModeLabel: string;
 }
 let remote: ExportRemote | null = null;
 let windowCreatedHandler: WindowCreatedHandler | null = null;
@@ -42,11 +44,12 @@ function isPdfExportPage(sourceId: number): boolean {
   const parentPattern = new RegExp(`\\bparentWindowId\\s*:\\s*${sourceId}\\b`);
   return Array.from(document.scripts).some(script => parentPattern.test(script.textContent ?? ''));
 }
-function collectPdfAppearance(config: Config, compact: boolean): PdfAppearanceSnapshot {
+function collectPdfAppearance(config: Config, compact: boolean, printModeLabel: string): PdfAppearanceSnapshot {
   const snapshot: PdfAppearanceSnapshot = {
     classes: ['neo-enabled', 'neo-mode-light'],
     styles: [{ key: 'base', css: baseCss }],
     variables: [],
+    printModeLabel,
   };
   if (compact) snapshot.classes.push('neo-pdfexport-density-compact');
   const addPreset = (preset: Preset): void => {
@@ -114,6 +117,34 @@ function applyPdfAppearance(snapshot: PdfAppearanceSnapshot): void {
     document.head.appendChild(style);
   }
   html.setAttribute('data-neo-pdfexport', 'true');
+  const panel = document.querySelector('#action > div:first-child');
+  if (panel) {
+    const label = document.createElement('label');
+    label.className = 'b3-label';
+    const title = document.createElement('div');
+    title.textContent = snapshot.printModeLabel;
+    const space = document.createElement('span');
+    space.className = 'fn__hr';
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.className = 'b3-switch';
+    input.id = 'neo-pdfexport-print-mode';
+    label.append(title, space, input);
+    const scale = panel.querySelector('#scale')?.closest('.b3-label');
+    if (scale?.parentElement === panel) scale.after(label);
+    else panel.append(label);
+    const colors = [
+      { name: '--b3-theme-background', value: '#ffffff' },
+      { name: '--b3-theme-on-background', value: '#000000' },
+    ].map(color => ({ ...color, previous: html.style.getPropertyValue(color.name), priority: html.style.getPropertyPriority(color.name) }));
+    input.addEventListener('change', () => {
+      for (const color of colors) {
+        if (input.checked) html.style.setProperty(color.name, color.value, 'important');
+        else if (color.previous) html.style.setProperty(color.name, color.previous, color.priority);
+        else html.style.removeProperty(color.name);
+      }
+    });
+  }
   if (!navigator.platform.includes('Mac')) return;
   const scrollbarStyle = document.createElement('style');
   scrollbarStyle.id = 'neo-hidescrollbar-style';
@@ -154,7 +185,9 @@ function watchExportWindow(window: ExportWindow, bridge: ExportRemote, isCurrent
         if (matches !== true || !isCurrent() || contents.isDestroyed()) return;
         const config = await loadConfig();
         if (!isCurrent() || contents.isDestroyed()) return;
-        const snapshot = collectPdfAppearance(config, compact);
+        const plugin = getPlugin();
+        if (!plugin) return;
+        const snapshot = collectPdfAppearance(config, compact, plugin.i18n.pdfexportPrintMode);
         return contents.executeJavaScript(`(${applyPdfAppearance.toString()})(${JSON.stringify(snapshot)})`);
       }).catch(() => {});
     } catch {}
