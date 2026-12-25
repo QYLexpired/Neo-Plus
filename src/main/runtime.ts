@@ -14,6 +14,7 @@ import { initMulticolumnSlashMenu, destroyMulticolumnSlashMenu } from '../appear
 import { initCardSearchList, destroyCardSearchList } from '../appearance/cardsearchlist';
 import { initElement, destroyElement } from '../appearance/element';
 import { initSmoothCaret, destroySmoothCaret } from '../extension/smoothcaret';
+import { initCompactMode, destroyCompactMode } from '../interface/compactmode';
 import { initFrostedGlass, destroyFrostedGlass } from '../interface/frostedglass';
 import { initFluidCursor, destroyFluidCursor } from '../extension/fluidcursor';
 import { initVerticalTabs, destroyVerticalTabs } from '../interface/verticaltabs';
@@ -73,6 +74,7 @@ const runtimeModules: readonly RuntimeModule[] = [
   { init: initCardSearchList, destroy: destroyCardSearchList },
   { init: initElement, destroy: destroyElement },
   { init: initSmoothCaret, destroy: destroySmoothCaret },
+  { init: initCompactMode, destroy: destroyCompactMode },
   { init: initFrostedGlass, destroy: destroyFrostedGlass },
   { init: initFluidCursor, destroy: destroyFluidCursor },
   { init: initVerticalTabs, destroy: destroyVerticalTabs },

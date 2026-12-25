@@ -1,5 +1,6 @@
 import { loadConfig, type Config } from '../main/data';
 import { getPlugin } from '../main/context';
+import { isCompactModeEditorEnabled } from '../interface/compactmode';
 import { normalizeElementConfig } from '../appearance/element';
 import { coreColorVariables, type Preset } from '../palette/definitions';
 import { getCurrentPlan, getBuiltinPresets, getPresetKey } from '../palette/presets';
@@ -51,7 +52,7 @@ function collectPdfAppearance(config: Config, compact: boolean, printModeLabel: 
     variables: [],
     printModeLabel,
   };
-  if (compact) snapshot.classes.push('neo-pdfexport-density-compact');
+  if (compact && isCompactModeEditorEnabled(config)) snapshot.classes.push('neo-pdfexport-density-compact');
   const addPreset = (preset: Preset): void => {
     snapshot.classes.push(`neo-palette-${preset.key}`);
     if (preset.group) snapshot.classes.push(`neo-palette-group-${preset.group}`);

@@ -1,0 +1,4 @@
+@use "manager" as *;
+html[data-ui-density="compact"] {
+    @include interface-common('[data-id="neo-compactmode-button"]', '[data-id="neo-interface-button"]');
+}

@@ -198,15 +198,15 @@ function definePresetTexture(
 export const presetTextures: readonly PresetTextureDefinition[] = [
   definePresetTexture('newsprint', 'textureNewsprint'),
   definePresetTexture('embossedpaper', 'textureEmbossedpaper'),
+  definePresetTexture('ricepaper', 'textureRicepaper'),
+  definePresetTexture('watercolor', 'textureWatercolor'),
   definePresetTexture('noise', 'textureNoise'),
   definePresetTexture('acrylic', 'textureAcrylic'),
   definePresetTexture('checkerboard', 'textureCheckerboard', [checkerboardSizeSetting, checkerboardAngleSetting]),
   definePresetTexture('grid', 'textureGrid', [gridSizeSetting, gridAngleSetting, gridLineWidthSetting]),
   definePresetTexture('crossdot', 'textureCrossdot', [crossdotSpacingSetting, crossdotAngleSetting, crossdotSizeSetting]),
   definePresetTexture('wood', 'textureWood'),
-  definePresetTexture('granule', 'textureGranule'),
   definePresetTexture('feathery', 'textureFeathery'),
-  definePresetTexture('velvet', 'textureVelvet'),
 ];
 export function getPresetTextureDefinition(textureKey: string): PresetTextureDefinition | undefined {
   return presetTextures.find(texture => texture.key === textureKey);

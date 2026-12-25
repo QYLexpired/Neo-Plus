@@ -53,6 +53,7 @@ const booleanConfigKeys = [
   'verticaltabs',
   'superfusion',
   'sidebarmute',
+  'compactmode-editor',
   'ide',
 ] as const;
 export interface Config extends Partial<Record<(typeof booleanConfigKeys)[number], boolean>> {

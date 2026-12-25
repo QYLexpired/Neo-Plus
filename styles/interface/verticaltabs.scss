@@ -2,6 +2,11 @@
 @use "../utils" as *;
 .neo-verticaltabs {
     @include interface-common('[data-id="neo-verticaltabs-button"]', '[data-id="neo-interface-button"]');
+    &[data-ui-density="compact"] {
+        --_verticaltabs-gap: 2px;
+        --_verticaltabs-edge: 4px;
+        --_verticaltabs-pin-gap: 10px;
+    }
     body:not(.body--toolbar-hide) {
         .neo-verticaltabs-wnd {
             flex-direction: row;
@@ -22,15 +27,15 @@
                     overflow-y: scroll;
                     // 导致闪退 @include overflow-fade-mask($fade-mask-l, "top bottom");
                     .item {
-                        margin: 3px 6px !important;
-                        width: calc(100% - 12px);
+                        margin: var(--_verticaltabs-gap, 3px) var(--_verticaltabs-edge, 6px) !important;
+                        width: calc(100% - 2 * var(--_verticaltabs-edge, 6px));
                         min-width: 0;
                         max-width: unset;
                         &:first-child {
-                            margin-top: 6px !important;
+                            margin-top: var(--_verticaltabs-edge, 6px) !important;
                         }
                         &:last-child {
-                            margin-bottom: 6px !important;
+                            margin-bottom: var(--_verticaltabs-edge, 6px) !important;
                         }
                         .item__icon, .item__graphic, .item__text {
                             transform: none;
@@ -56,7 +61,7 @@
                                 pointer-events: none;
                             }
                             & + .item:not(.item--pin) {
-                                margin-top: 16px !important;
+                                margin-top: var(--_verticaltabs-pin-gap, 16px) !important;
                             }
                         }
                         &:hover {

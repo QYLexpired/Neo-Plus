@@ -20,6 +20,7 @@ import { onSuperFusionClick, showSuperFusionSettings } from '../interface/superf
 import { isDesktop, isMobile } from '../modules/env';
 import { getThemeMode } from '../modules/thememode';
 import { onSidebarMuteClick } from '../interface/sidebarmute';
+import { onCompactModeClick, showCompactModeSettings } from '../interface/compactmode';
 import { onHideToolbarClick } from '../interface/hidetoolbar';
 import { createSettingsMenuLabel } from '../modules/menusettings';
 import { createNeoLifecycleGuard } from './lifecycle';
@@ -250,6 +251,21 @@ export function buildMenu(
             return true;
           },
         },
+        {
+          id: 'neo-compactmode-button',
+          icon: 'iconNeoCompactMode',
+          label: createSettingsMenuLabel(
+            'compactMode',
+            i18n.compactMode,
+            i18n.compactModeSettings,
+            showCompactModeSettings,
+          ),
+          click: () => {
+            void onCompactModeClick();
+            return true;
+          },
+        },
+        { type: 'separator' as const },
       ] : []),
       {
         id: 'neo-frostedglass-button',

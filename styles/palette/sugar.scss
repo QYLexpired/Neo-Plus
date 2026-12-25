@@ -9,7 +9,7 @@
         --b3-theme-on-background: #37352f;
         --neo-switch-primary: #86b175;
         --neo-button-primary: #86b175;
-        --neo-input-primary: #86b175;
+        --neo-focus-color: #86b175;
     }
     &.neo-mode-dark {
         --b3-theme-base: #b64d5c;
@@ -19,7 +19,7 @@
         --b3-theme-on-background: #efe9e6;
         --neo-switch-primary: #8fbf7d;
         --neo-button-primary: #8fbf7d;
-        --neo-input-primary: #8fbf7d;
+        --neo-focus-color: #8fbf7d;
         &.neo-palette-invert {
             --b3-theme-background: #282625;
             --b3-theme-surface: #1f1d1c;
