@@ -71,7 +71,7 @@ export const paletteLibrary: Record<ThemeMode, readonly PaletteLibraryItem[]> = 
     {
       key: 'ayu-light',
       nameKey: 'libraryAyuLight',
-      colors: { base: '#f29718', accent: '#a36200', background: '#fcfcfc', surface: '#f8f9fa', onbackground: '#5c6166' },
+      colors: { base: '#f29718', accent: '#a36200', background: '#fcfcfc', surface: '#eceff2', onbackground: '#5c6166' },
     },
     {
       key: 'pyrokai-light',
@@ -151,7 +151,7 @@ export const paletteLibrary: Record<ThemeMode, readonly PaletteLibraryItem[]> = 
     {
       key: 'blue-topaz-lilac-light',
       nameKey: 'libraryBlueTopazLilacLight',
-      colors: { base: '#620ac6', accent: '#6203a2', background: '#d7c4f2', surface: '#e1cefa', onbackground: '#0e0e0e' },
+      colors: { base: '#620ac6', accent: '#6203a2', background: '#f7f3fd', surface: '#ece3f8', onbackground: '#0e0e0e' },
     },
     {
       key: 'its-light',

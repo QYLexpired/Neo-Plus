@@ -43,7 +43,7 @@ const zlevelSetting: TextureSelectSetting = {
   ],
   css: [
     {
-      cssVar: '--neo-texture-zlevel',
+      cssVar: '--_texture-zlevel',
       toCss: value => value === 'content' ? '1' : '99',
     },
   ],

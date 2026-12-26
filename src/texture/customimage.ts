@@ -138,7 +138,7 @@ const fieldDefs: CustomImageField[] = [
     { cssVar: '--_customimage-hue-rotate', toCss: raw => raw + 'deg' },
   ], numeric: { min: 0, max: 360, step: 1 }, inputId: 'neo-customimage-hue-rotate', tooltipId: 'neo-customimage-hue-rotate-tooltip', event: 'input', tooltipSuffix: 'deg' },
   { configKey: 'customimage-zlevel', defaultRaw: 'topmost', css: [
-    { cssVar: '--neo-customimage-zlevel', toCss: raw => zlevelMap[raw] ?? zlevelMap.topmost },
+    { cssVar: '--_customimage-zlevel', toCss: raw => zlevelMap[raw] ?? zlevelMap.topmost },
   ], inputId: 'neo-customimage-zlevel', tooltipId: '', event: 'change', tooltipSuffix: '' },
   { configKey: 'customimage-layout-opacity', defaultRaw: '0.9', css: [
     { cssVar: '--_customimage-layout-opacity', toCss: (raw, values) => values['customimage-zlevel'] === 'backdrop' ? raw : '1' },

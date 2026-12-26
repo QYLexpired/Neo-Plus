@@ -4,7 +4,6 @@ export function ensureCss(key: string, cssText: string): void {
   let el = styleMap.get(key);
   if (!el) {
     el = document.createElement('style');
-    el.dataset.neoCss = key;
     document.head.appendChild(el);
     styleMap.set(key, el);
   }

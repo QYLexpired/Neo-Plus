@@ -109,7 +109,6 @@ export function applyFreePresetCss(css: string): void {
   }
   if (!freePresetStyle?.isConnected) {
     freePresetStyle = document.createElement('style');
-    freePresetStyle.dataset.neoCss = 'palette-free-custom-css';
     freePresetStyle.textContent = css;
     document.head.appendChild(freePresetStyle);
   } else if (freePresetStyle.textContent !== css) {

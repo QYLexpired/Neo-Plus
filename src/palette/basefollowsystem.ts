@@ -12,7 +12,7 @@ function getSystemAccentColor(): string | null {
 function applySystemAccentColor(): void {
   const color = getSystemAccentColor();
   if (color) {
-    document.documentElement.style.setProperty('--neo-basefollowsystem-color', color);
+    document.documentElement.style.setProperty('--_basefollowsystem-color', color);
   }
 }
 let focusHandler: (() => void) | null = null;
@@ -26,7 +26,7 @@ export function initBaseFollowSystem(): void {
   window.addEventListener('focus', focusHandler);
 }
 export function destroyBaseFollowSystem(): void {
-  document.documentElement.style.removeProperty('--neo-basefollowsystem-color');
+  document.documentElement.style.removeProperty('--_basefollowsystem-color');
   if (focusHandler) {
     window.removeEventListener('focus', focusHandler);
     focusHandler = null;

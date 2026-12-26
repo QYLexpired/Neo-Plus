@@ -3,10 +3,8 @@ import { getThemeMode } from '../modules/thememode';
 import { initNeoIcons, destroyNeoIcons } from './icons';
 import { initTopBar, destroyTopBar } from './topbar';
 import { initStatusHidden, destroyStatusHidden } from '../modules/statushidden';
-import { initHideScrollbar, destroyHideScrollbar } from '../modules/hidescrollbar';
 import { initLayout, destroyLayout } from '../modules/layout';
 import { initFetchMonitor, destroyFetchMonitor } from '../modules/fetchmonitor';
-import { initPerformanceTuning, destroyPerformanceTuning } from '../modules/performancetuning';
 import { initSvgFilter, destroySvgFilter } from '../modules/svgfilter';
 import { initPalette, destroyPalette } from '../palette/manager';
 import { initTexture, destroyTexture } from '../texture/manager';
@@ -63,10 +61,8 @@ const runtimeModules: readonly RuntimeModule[] = [
   { init: initMenuSettings, destroy: destroyMenuSettings },
   { init: initTopBar, destroy: destroyTopBar },
   { init: initStatusHidden, destroy: destroyStatusHidden },
-  { init: initHideScrollbar, destroy: destroyHideScrollbar },
   { init: initLayout, destroy: destroyLayout },
   { init: initFetchMonitor, destroy: destroyFetchMonitor },
-  { init: initPerformanceTuning, destroy: destroyPerformanceTuning },
   { init: initSvgFilter, destroy: destroySvgFilter },
   { init: initPalette, destroy: destroyPalette },
   { init: initTexture, destroy: destroyTexture },

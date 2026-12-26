@@ -4,7 +4,7 @@ $fix-u: 0.25px;
 $fix-o: 10.25px;
 $fix-t: 7.25px;
 $editor-line-height: var(--_compact-editor-lineheight, 1.625);
-$list-item-padding: var(--neo-list-item-padding-block, 4px);
+$list-item-padding: var(--_list-item-padding-block, 4px);
 $marker-height: calc(var(--_listbulletline-font-size) * $editor-line-height + 2 * $list-item-padding);
 $types: (
   "u": $fix-u,
@@ -28,8 +28,8 @@ $selector: "[neo-listbulletline-current]:not(.protyle-wysiwyg--select):not(.prot
     '[data-id="neo-extension-button"]'
   );
   #{$selector}::after {
-    --_bulletline-height: calc(var(--neo-listbulletline-height) - var(--neo-listbulletline-height-fix));
-    --_bulletline-width: calc(34px - var(--neo-listbulletline-width-fix));
+    --_bulletline-height: calc(var(--_listbulletline-height) - var(--_listbulletline-height-fix));
+    --_bulletline-width: calc(34px - var(--_listbulletline-width-fix));
     content: '';
     box-sizing: border-box;
     border-left: 1.5px solid var(--_list-accent-color);
@@ -97,9 +97,9 @@ $selector: "[neo-listbulletline-current]:not(.protyle-wysiwyg--select):not(.prot
   @each $parent, $parent-fix in $types {
     @each $child, $child-fix in $types {
       [data-subtype="#{$parent}"] > [data-subtype="#{$child}"] > #{$selector}::after {
-        --neo-listbulletline-height-fix: #{$parent-fix};
-        --neo-listbulletline-width-fix: #{$child-fix};
-        top: calc(-1 * var(--neo-listbulletline-height) + (1em * $editor-line-height + 2px) / 2 + $list-item-padding + var(--neo-listbulletline-height-fix));
+        --_listbulletline-height-fix: #{$parent-fix};
+        --_listbulletline-width-fix: #{$child-fix};
+        top: calc(-1 * var(--_listbulletline-height) + (1em * $editor-line-height + 2px) / 2 + $list-item-padding + var(--_listbulletline-height-fix));
       }
     }
   }

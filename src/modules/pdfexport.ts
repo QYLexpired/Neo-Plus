@@ -30,7 +30,7 @@ interface ExportRemote {
 }
 interface PdfAppearanceSnapshot {
   classes: string[];
-  styles: { key: string; css: string }[];
+  styles: string[];
   variables: { name: string; value: string }[];
   printModeLabel: string;
 }
@@ -48,7 +48,7 @@ function isPdfExportPage(sourceId: number): boolean {
 function collectPdfAppearance(config: Config, compact: boolean, printModeLabel: string): PdfAppearanceSnapshot {
   const snapshot: PdfAppearanceSnapshot = {
     classes: ['neo-enabled', 'neo-mode-light'],
-    styles: [{ key: 'base', css: baseCss }],
+    styles: [baseCss],
     variables: [],
     printModeLabel,
   };
@@ -76,7 +76,7 @@ function collectPdfAppearance(config: Config, compact: boolean, printModeLabel: 
         }
       }
       const css = getFreePresetCss(config, 'light', name);
-      if (css.trim()) snapshot.styles.push({ key: 'palette-free-custom-css', css });
+      if (css.trim()) snapshot.styles.push(css);
     } else if (plan === 'basecustom' && config['basecustom-color-light']) {
       snapshot.variables.push({ name: '--neo-base', value: config['basecustom-color-light'] });
     }
@@ -111,13 +111,12 @@ function applyPdfAppearance(snapshot: PdfAppearanceSnapshot): void {
   for (const { name, value } of snapshot.variables) {
     html.style.setProperty(name, value);
   }
-  for (const { key, css } of snapshot.styles) {
+  for (const css of snapshot.styles) {
     const style = document.createElement('style');
-    style.dataset.neoCss = key;
     style.textContent = css;
     document.head.appendChild(style);
   }
-  html.setAttribute('data-neo-pdfexport', 'true');
+  html.setAttribute('data-neo-pdfexport', navigator.platform.includes('Mac') ? 'mac' : 'other');
   const panel = document.querySelector('#action > div:first-child');
   if (panel) {
     const label = document.createElement('label');
@@ -145,23 +144,6 @@ function applyPdfAppearance(snapshot: PdfAppearanceSnapshot): void {
         else html.style.removeProperty(color.name);
       }
     });
-  }
-  if (!navigator.platform.includes('Mac')) return;
-  const scrollbarStyle = document.createElement('style');
-  scrollbarStyle.id = 'neo-hidescrollbar-style';
-  scrollbarStyle.dataset.neoCss = 'modules-hidescrollbar';
-  scrollbarStyle.textContent = 'body{scrollbar-width:thin!important;scrollbar-color:var(--b3-scroll-color) transparent !important}';
-  document.head.appendChild(scrollbarStyle);
-  for (const sheet of Array.from(document.styleSheets)) {
-    const owner = sheet.ownerNode as HTMLElement | null;
-    if (owner && (owner.dataset.neoCss || owner.id === 'themeStyle')) continue;
-    try {
-      for (let index = sheet.cssRules.length - 1; index >= 0; index--) {
-        const rule = sheet.cssRules[index] as CSSStyleRule;
-        if (!rule.selectorText?.includes('::-webkit-scrollbar') || rule.selectorText.includes('.exporting')) continue;
-        if (rule.style.width || rule.style.height || rule.style.backgroundColor) sheet.deleteRule(index);
-      }
-    } catch {}
   }
 }
 function watchExportWindow(window: ExportWindow, bridge: ExportRemote, isCurrent: () => boolean): void {

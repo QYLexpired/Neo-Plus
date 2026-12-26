@@ -119,7 +119,7 @@ function filterBannerHex(hex: string | null): string | null {
   return rgb && !isBlackOrWhite(rgb.r, rgb.g, rgb.b) ? hex : null;
 }
 function applyColor(hex: string): void {
-  document.documentElement.style.setProperty('--neo-basefollowbanner-color', hex);
+  document.documentElement.style.setProperty('--_basefollowbanner-color', hex);
 }
 function applyFallback(): void {
   applyColor(lastValidHex || fallbackHex);
@@ -333,7 +333,7 @@ export function destroyBaseFollowBanner(): void {
   neoFeatureActive = false;
   cancelExtractionWork();
   fetchMonitor.detach();
-  document.documentElement.style.removeProperty('--neo-basefollowbanner-color');
+  document.documentElement.style.removeProperty('--_basefollowbanner-color');
   lastValidHex = null;
 }
 export async function showBaseFollowBannerSettings(): Promise<void> {

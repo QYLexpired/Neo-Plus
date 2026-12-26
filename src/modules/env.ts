@@ -5,9 +5,6 @@ export function isMobile(): boolean {
 export function isDesktop(): boolean {
   return getFrontend() === 'desktop';
 }
-export function isMac(): boolean {
-  return getFrontend() === 'desktop' && navigator.platform.includes('Mac');
-}
 export function initEnv(): void {
   if (isMobile()) {
     document.body.classList.add('neo-mobile');

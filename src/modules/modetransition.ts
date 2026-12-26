@@ -5,7 +5,6 @@ async function startTransition(): Promise<void> {
   if (!active || !document.startViewTransition) return;
   const isCurrent = createNeoLifecycleGuard();
   const style = document.createElement('style');
-  style.dataset.neoCss = 'modules-modetransition';
   style.textContent = `
         ::view-transition-old(root),
         ::view-transition-new(root) {

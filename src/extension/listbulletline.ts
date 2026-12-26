@@ -22,19 +22,19 @@ function clearBulletLineMarks(): void {
   document.querySelectorAll<HTMLElement>('[neo-listbulletline-node],[neo-listbulletline-current]').forEach((element) => {
     element.removeAttribute('neo-listbulletline-node');
     element.removeAttribute('neo-listbulletline-current');
-    element.style.removeProperty('--neo-listbulletline-height');
+    element.style.removeProperty('--_listbulletline-height');
   });
   lastMarkedItems.clear();
 }
 function removeMarkFromItem(item: HTMLElement): void {
   item.removeAttribute('neo-listbulletline-node');
   item.removeAttribute('neo-listbulletline-current');
-  item.style.removeProperty('--neo-listbulletline-height');
+  item.style.removeProperty('--_listbulletline-height');
 }
 function addMarkToItem(item: HTMLElement, height?: string): void {
   item.setAttribute('neo-listbulletline-node', '');
   if (height !== undefined) {
-    item.style.setProperty('--neo-listbulletline-height', height);
+    item.style.setProperty('--_listbulletline-height', height);
     item.setAttribute('neo-listbulletline-current', '');
   }
 }
@@ -117,9 +117,9 @@ function applyBulletLineMarks(items: HTMLElement[]): void {
       addMarkToItem(item, newHeight);
     } else {
       if (newHeight !== undefined) {
-        const oldHeight = item.style.getPropertyValue('--neo-listbulletline-height');
+        const oldHeight = item.style.getPropertyValue('--_listbulletline-height');
         if (oldHeight !== newHeight) {
-          item.style.setProperty('--neo-listbulletline-height', newHeight);
+          item.style.setProperty('--_listbulletline-height', newHeight);
         }
         if (!item.hasAttribute('neo-listbulletline-current')) {
           item.setAttribute('neo-listbulletline-current', '');
@@ -127,7 +127,7 @@ function applyBulletLineMarks(items: HTMLElement[]): void {
       } else {
         if (item.hasAttribute('neo-listbulletline-current')) {
           item.removeAttribute('neo-listbulletline-current');
-          item.style.removeProperty('--neo-listbulletline-height');
+          item.style.removeProperty('--_listbulletline-height');
         }
       }
     }
