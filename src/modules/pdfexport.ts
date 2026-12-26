@@ -8,6 +8,7 @@ import { getLibraryPresets } from '../palette/library';
 import { getFreePresetCss } from '../palette/free';
 import { baseCss } from './csschunks';
 import { isDesktopApp } from './env';
+import { getScrollbarCss } from './scrollbarstyle';
 interface ExportWebContents {
   id: number;
   getURL(): string;
@@ -52,6 +53,8 @@ function collectPdfAppearance(config: Config, compact: boolean, printModeLabel: 
     variables: [],
     printModeLabel,
   };
+  const scrollbarCss = getScrollbarCss(true);
+  if (scrollbarCss) snapshot.styles.push(scrollbarCss);
   if (compact && isCompactModeEditorEnabled(config)) snapshot.classes.push('neo-pdfexport-density-compact');
   const addPreset = (preset: Preset): void => {
     snapshot.classes.push(`neo-palette-${preset.key}`);
@@ -116,7 +119,7 @@ function applyPdfAppearance(snapshot: PdfAppearanceSnapshot): void {
     style.textContent = css;
     document.head.appendChild(style);
   }
-  html.setAttribute('data-neo-pdfexport', navigator.platform.includes('Mac') ? 'mac' : 'other');
+  html.setAttribute('data-neo-pdfexport', 'true');
   const panel = document.querySelector('#action > div:first-child');
   if (panel) {
     const label = document.createElement('label');

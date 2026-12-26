@@ -1,4 +1,5 @@
 import { getThemeMode } from '../modules/thememode';
+import { initScrollbarStyle, destroyScrollbarStyle } from '../modules/scrollbarstyle';
 import { initNeoIcons, destroyNeoIcons } from './icons';
 import { initTopBar, destroyTopBar } from './topbar';
 import { initStatusHidden, destroyStatusHidden } from '../modules/statushidden';
@@ -55,6 +56,7 @@ export function syncNeoRootMode(): void {
 const runtimeModules: readonly RuntimeModule[] = [
   { init: initBaseCss, destroy: destroyBaseCss },
   { init: initNeoRootClass, destroy: destroyNeoRootClass },
+  { init: initScrollbarStyle, destroy: destroyScrollbarStyle },
   { init: initNeoIcons, destroy: destroyNeoIcons },
   { init: initMenuSettings, destroy: destroyMenuSettings },
   { init: initTopBar, destroy: destroyTopBar },

@@ -5,3 +5,6 @@ export function isMobile(): boolean {
 export function isDesktopApp(): boolean {
   return getFrontend() === 'desktop';
 }
+export function isDesktopBrowser(): boolean {
+  return getFrontend() === 'browser-desktop';
+}

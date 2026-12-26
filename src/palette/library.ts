@@ -948,6 +948,66 @@ export const paletteLibrary: Record<ThemeMode, readonly PaletteLibraryItem[]> = 
       nameKey: 'libraryRemNoteLight',
       colors: { base: '#4b6bfb', accent: '#275db8', background: '#ffffff', surface: '#f4f3f8', onbackground: '#292b36' },
     },
+    {
+      key: 'typora-light',
+      nameKey: 'libraryTyporaLight',
+      colors: { base: '#4183c4', accent: '#4183c4', background: '#ffffff', surface: '#fafafa', onbackground: '#333333' },
+    },
+    {
+      key: 'typora-newsprint',
+      nameKey: 'libraryTyporaNewsprint',
+      colors: { base: '#065588', accent: '#065588', background: '#f3f2ee', surface: '#eeede9', onbackground: '#1f0909' },
+    },
+    {
+      key: 'typora-italian-n-b',
+      nameKey: 'libraryTyporaItalianNB',
+      colors: { base: '#a8402b', accent: '#092ea2', background: '#f9f5ec', surface: '#ece3d2', onbackground: '#2e2924' },
+    },
+    {
+      key: 'typora-bloom-mist-light',
+      nameKey: 'libraryTyporaBloomMistLight',
+      colors: { base: '#34698c', accent: '#2d88c3', background: '#ecf3f8', surface: '#e5ecf1', onbackground: '#19232a' },
+    },
+    {
+      key: 'typora-bloom-petal-light',
+      nameKey: 'libraryTyporaBloomPetalLight',
+      colors: { base: '#d0268c', accent: '#d0268c', background: '#fef6f9', surface: '#faeef3', onbackground: '#2a1e22' },
+    },
+    {
+      key: 'typora-bloom-verdant-light',
+      nameKey: 'libraryTyporaBloomVerdantLight',
+      colors: { base: '#3d7055', accent: '#299e60', background: '#ecf4ef', surface: '#e6ede9', onbackground: '#19251e' },
+    },
+    {
+      key: 'typora-retro-typewriter',
+      nameKey: 'libraryTyporaRetroTypewriter',
+      colors: { base: '#8b7d64', accent: '#a96f16', background: '#f4efe0', surface: '#ece7d5', onbackground: '#3d382e' },
+    },
+    {
+      key: 'typora-rizo-light',
+      nameKey: 'libraryTyporaRizoLight',
+      colors: { base: '#0068b5', accent: '#0068b5', background: '#f5efe3', surface: '#ede5d4', onbackground: '#3a3550' },
+    },
+    {
+      key: 'typora-bytedocs',
+      nameKey: 'libraryTyporaByteDocs',
+      colors: { base: '#263eb4', accent: '#263eb4', background: '#f5f2e9', surface: '#f0ede4', onbackground: '#242621' },
+    },
+    {
+      key: 'typora-sonnet-light',
+      nameKey: 'libraryTyporaSonnetLight',
+      colors: { base: '#141413', accent: '#909014', background: '#faf9f5', surface: '#eee8d5', onbackground: '#141413' },
+    },
+    {
+      key: 'typora-gothic',
+      nameKey: 'libraryTyporaGothic',
+      colors: { base: '#990000', accent: '#990000', background: '#fcfcfc', surface: '#f7f7f7', onbackground: '#111111' },
+    },
+    {
+      key: 'typora-pixyll',
+      nameKey: 'libraryTyporaPixyll',
+      colors: { base: '#463f5c', accent: '#7d65c9', background: '#ffffff', surface: '#fafafa', onbackground: '#333333' },
+    },
   ],
   dark: [
     {
@@ -2179,6 +2239,56 @@ export const paletteLibrary: Record<ThemeMode, readonly PaletteLibraryItem[]> = 
       key: 'remnote-dark',
       nameKey: 'libraryRemNoteDark',
       colors: { base: '#778fff', accent: '#a6bbff', background: '#20222a', surface: '#2d303b', onbackground: '#e9eaf0' },
+    },
+    {
+      key: 'typora-night',
+      nameKey: 'libraryTyporaNight',
+      colors: { base: '#6dc1e7', accent: '#b28153', background: '#363b40', surface: '#2e3033', onbackground: '#b8bfc6' },
+    },
+    {
+      key: 'typora-bloom-cinnabar-dark',
+      nameKey: 'libraryTyporaBloomCinnabarDark',
+      colors: { base: '#e6857e', accent: '#e6857e', background: '#322524', surface: '#423433', onbackground: '#f8efee' },
+    },
+    {
+      key: 'typora-bloom-verdant-dark',
+      nameKey: 'libraryTyporaBloomVerdantDark',
+      colors: { base: '#56bc8a', accent: '#56bc8a', background: '#202c25', surface: '#2f3b34', onbackground: '#ecf4ef' },
+    },
+    {
+      key: 'typora-animal-island-dark',
+      nameKey: 'libraryTyporaAnimalIslandDark',
+      colors: { base: '#5ce5d4', accent: '#5ce5d4', background: '#243430', surface: '#1a2624', onbackground: '#e0d3b3' },
+    },
+    {
+      key: 'typora-drake-purple',
+      nameKey: 'libraryTyporaDrakePurple',
+      colors: { base: '#b160ea', accent: '#b160ea', background: '#282838', surface: '#2e2e3f', onbackground: '#acb7c4' },
+    },
+    {
+      key: 'typora-rizo-dark',
+      nameKey: 'libraryTyporaRizoDark',
+      colors: { base: '#5db8f5', accent: '#5db8f5', background: '#18152a', surface: '#211d36', onbackground: '#d6cfc2' },
+    },
+    {
+      key: 'typora-everpine-dark',
+      nameKey: 'libraryTyporaEverpineDark',
+      colors: { base: '#a7c080', accent: '#a7c080', background: '#121714', surface: '#0e1310', onbackground: '#c9d3cc' },
+    },
+    {
+      key: 'typora-seniva-invert',
+      nameKey: 'libraryTyporaSenivaInvert',
+      colors: { base: '#ccc0af', accent: '#d67171', background: '#402c35', surface: '#200c15', onbackground: '#ccc0af' },
+    },
+    {
+      key: 'typora-inkwell-dark',
+      nameKey: 'libraryTyporaInkwellDark',
+      colors: { base: '#6ba8e0', accent: '#6ba8e0', background: '#1a2030', surface: '#151b28', onbackground: '#c4cdd8' },
+    },
+    {
+      key: 'typora-eyes-green-dark',
+      nameKey: 'libraryTyporaEyesGreenDark',
+      colors: { base: '#79c68a', accent: '#79c68a', background: '#141c18', surface: '#1b2520', onbackground: '#a5b4aa' },
     },
   ],
 };
