@@ -9,7 +9,7 @@
 }
 .neo-enabled {
     @supports (bottom: anchor(--a bottom)) {
-        body:not(.neo-mobile) .status {
+        &:not([data-frontend$="mobile"]) body .status {
             transform-origin: 100% 100%;
             &:not(.neo-statushidden-state-hidden) {
                 animation: neo-status-expand 0.4s var(--neo-ease-spring-2);

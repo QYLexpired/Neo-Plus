@@ -15,10 +15,10 @@
     @include extension-common('[data-id="neo-smoothcaret-button"]', '[data-id="neo-extension-button"]');
     .protyle-wysiwyg,
     .protyle-title__input,
-    body:not(.neo-mobile) .agent-chat__input-area {
+    &:not([data-frontend$="mobile"]) body .agent-chat__input-area {
         caret-color: transparent !important;
     }
-    .neo-mobile .agent-chat__input-area .protyle-wysiwyg {
+    &[data-frontend$="mobile"] .agent-chat__input-area .protyle-wysiwyg {
         caret-color: currentColor !important;
     }
     .mindmap-view__editor .protyle-wysiwyg,

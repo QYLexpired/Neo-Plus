@@ -17,7 +17,7 @@ import { onCardSearchListClick } from '../appearance/cardsearchlist';
 import { showElementSettings } from '../appearance/element';
 import { onVerticalTabsClick, showVerticalTabsSettings } from '../interface/verticaltabs';
 import { onSuperFusionClick, showSuperFusionSettings } from '../interface/superfusion';
-import { isDesktop, isMobile } from '../modules/env';
+import { isDesktopApp, isMobile } from '../modules/env';
 import { getThemeMode } from '../modules/thememode';
 import { onSidebarMuteClick } from '../interface/sidebarmute';
 import { onCompactModeClick, showCompactModeSettings } from '../interface/compactmode';
@@ -111,7 +111,7 @@ export function buildMenu(
               return true;
             },
           },
-          ...(isDesktop() ? [{
+          ...(isDesktopApp() ? [{
             id: 'neo-basefollowsystem-button',
             icon: '',
             label: i18n.basefollowsystem,

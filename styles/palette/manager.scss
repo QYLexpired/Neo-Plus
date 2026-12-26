@@ -64,7 +64,7 @@
         height: 13px;
         @include superellipse-use($circle);
         background-color: var(--b3-theme-base);
-        .neo-mobile & {
+        [data-frontend$="mobile"] & {
             left: 18px;
         }
     }

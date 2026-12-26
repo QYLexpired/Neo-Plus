@@ -1,4 +1,4 @@
-import { isDesktop } from '../modules/env';
+import { isDesktopApp } from '../modules/env';
 function getSystemAccentColor(): string | null {
   try {
     const remote = require('@electron/remote');
@@ -17,7 +17,7 @@ function applySystemAccentColor(): void {
 }
 let focusHandler: (() => void) | null = null;
 export function initBaseFollowSystem(): void {
-  if (!isDesktop()) return;
+  if (!isDesktopApp()) return;
   applySystemAccentColor();
   if (focusHandler) return;
   focusHandler = () => {

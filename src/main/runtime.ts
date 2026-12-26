@@ -1,4 +1,3 @@
-import { initEnv, destroyEnv } from '../modules/env';
 import { getThemeMode } from '../modules/thememode';
 import { initNeoIcons, destroyNeoIcons } from './icons';
 import { initTopBar, destroyTopBar } from './topbar';
@@ -56,7 +55,6 @@ export function syncNeoRootMode(): void {
 const runtimeModules: readonly RuntimeModule[] = [
   { init: initBaseCss, destroy: destroyBaseCss },
   { init: initNeoRootClass, destroy: destroyNeoRootClass },
-  { init: initEnv, destroy: destroyEnv },
   { init: initNeoIcons, destroy: destroyNeoIcons },
   { init: initMenuSettings, destroy: destroyMenuSettings },
   { init: initTopBar, destroy: destroyTopBar },

@@ -7,7 +7,7 @@ import { getCurrentPlan, getBuiltinPresets, getPresetKey } from '../palette/pres
 import { getLibraryPresets } from '../palette/library';
 import { getFreePresetCss } from '../palette/free';
 import { baseCss } from './csschunks';
-import { isDesktop } from './env';
+import { isDesktopApp } from './env';
 interface ExportWebContents {
   id: number;
   getURL(): string;
@@ -183,7 +183,7 @@ function watchExportWindow(window: ExportWindow, bridge: ExportRemote, isCurrent
 export function initPdfExport(): void {
   if (windowCreatedHandler) return;
   try {
-    if (!isDesktop()) return;
+    if (!isDesktopApp()) return;
     const bridge = require('@electron/remote') as ExportRemote;
     const revision = ++pdfExportRevision;
     const isCurrent = (): boolean => revision === pdfExportRevision && windowCreatedHandler !== null;
