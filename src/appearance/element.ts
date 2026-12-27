@@ -1,33 +1,46 @@
 import { getPlugin } from '../main/context';
-import { getConfig, loadConfig, saveConfig, type Config } from '../main/data';
+import { saveConfig, loadConfig, getConfig, type Config } from '../main/data';
 import { createNeoLifecycleGuard } from '../main/lifecycle';
-import { Dialog } from '../modules/dialog';
-type InitialHueRule = 'theme' | 'fixed' | 'accent';
-type ColorStyle = 'soft' | 'default' | 'vivid';
-type LinkStyle = 'icon' | 'underline';
-let configRevision = 0;
-interface HeadingSettings {
-  enabled: boolean;
-  outline: boolean;
-  level: boolean;
-  colorStyle: ColorStyle;
-  initialHueRule: InitialHueRule;
-  initialHue: number;
+import { buildSettingsTitle, Dialog } from '../modules/dialog';
+const linkStyleOptions = ['underline', 'icon'] as const;
+const ruleOptions = ['theme', 'fixed', 'accent'] as const;
+const colorStyleOptions = ['soft', 'default', 'vivid'] as const;
+const defaultConfig = {
+  'element-link-style': 'underline',
+  'element-heading-colored': false,
+  'element-heading-colored-initial-hue-rule': 'theme',
+  'element-heading-colored-color-style': 'default',
+  'element-heading-colored-outline': true,
+  'element-heading-colored-initial-hue': 0,
+  'element-heading-level': false,
+} satisfies Config;
+type ModuleConfig = Required<Pick<Config, keyof typeof defaultConfig>>;
+function readConfig(config: Partial<Record<keyof ModuleConfig, unknown>>): ModuleConfig {
+  const hue = Number(config['element-heading-colored-initial-hue']);
+  return {
+    'element-link-style': linkStyleOptions.find(value => value === config['element-link-style'])
+      ?? defaultConfig['element-link-style'],
+    'element-heading-colored': typeof config['element-heading-colored'] === 'boolean'
+      ? config['element-heading-colored'] : defaultConfig['element-heading-colored'],
+    'element-heading-colored-initial-hue-rule': ruleOptions.find(value => value === config['element-heading-colored-initial-hue-rule'])
+      ?? defaultConfig['element-heading-colored-initial-hue-rule'],
+    'element-heading-colored-color-style': colorStyleOptions.find(value => value === config['element-heading-colored-color-style'])
+      ?? defaultConfig['element-heading-colored-color-style'],
+    'element-heading-colored-outline': typeof config['element-heading-colored-outline'] === 'boolean'
+      ? config['element-heading-colored-outline'] : defaultConfig['element-heading-colored-outline'],
+    'element-heading-colored-initial-hue': Number.isFinite(hue)
+      ? Math.max(0, Math.min(360, Math.round(hue))) : defaultConfig['element-heading-colored-initial-hue'],
+    'element-heading-level': typeof config['element-heading-level'] === 'boolean'
+      ? config['element-heading-level'] : defaultConfig['element-heading-level'],
+  };
 }
-type ElementConfig = Required<Pick<Config,
-  | 'element-link-style'
-  | 'element-heading-colored'
-  | 'element-heading-colored-outline'
-  | 'element-heading-level'
-  | 'element-heading-colored-color-style'
-  | 'element-heading-colored-initial-hue-rule'
-  | 'element-heading-colored-initial-hue'
->>;
+export { readConfig as normalizeElementConfig };
+let configRevision = 0;
 const headingClassOptions = {
   colored: ['off', 'on'],
   'colored-outline': ['off', 'on'],
-  'colored-initial-hue-rule': ['theme', 'fixed', 'accent'],
-  'colored-color-style': ['soft', 'default', 'vivid'],
+  'colored-initial-hue-rule': ruleOptions,
+  'colored-color-style': colorStyleOptions,
   level: ['off', 'on'],
 } as const;
 function applyHeadingClass(name: keyof typeof headingClassOptions, value: string): void {
@@ -35,45 +48,20 @@ function applyHeadingClass(name: keyof typeof headingClassOptions, value: string
     document.documentElement.classList.toggle(`neo-element-heading-${name}-${option}`, option === value);
   }
 }
-function applyLinkStyle(style: LinkStyle): void {
+function applyLinkStyle(style: NonNullable<Config['element-link-style']>): void {
   document.documentElement.classList.toggle('neo-element-link-style-icon', style === 'icon');
   document.documentElement.classList.toggle('neo-element-link-style-underline', style === 'underline');
 }
-function readHeadingSettings(config: Config): HeadingSettings {
-  const colorStyle = config['element-heading-colored-color-style'];
-  const rule = config['element-heading-colored-initial-hue-rule'];
-  const hue = Number(config['element-heading-colored-initial-hue']);
-  return {
-    enabled: config['element-heading-colored'] === true,
-    outline: (config['element-heading-colored-outline'] ?? true) === true,
-    level: config['element-heading-level'] === true,
-    colorStyle: colorStyle === 'soft' || colorStyle === 'vivid' ? colorStyle : 'default',
-    initialHueRule: rule === 'fixed' || rule === 'accent' ? rule : 'theme',
-    initialHue: Number.isFinite(hue) ? Math.min(360, Math.max(0, Math.round(hue))) : 0,
-  };
-}
-export function normalizeElementConfig(config: Config): ElementConfig {
-  const heading = readHeadingSettings(config);
-  return {
-    'element-link-style': config['element-link-style'] === 'icon' ? 'icon' : 'underline',
-    'element-heading-colored': heading.enabled,
-    'element-heading-colored-outline': heading.outline,
-    'element-heading-level': heading.level,
-    'element-heading-colored-color-style': heading.colorStyle,
-    'element-heading-colored-initial-hue-rule': heading.initialHueRule,
-    'element-heading-colored-initial-hue': heading.initialHue,
-  };
-}
 function applyElementSettings(config: Config): void {
-  applyLinkStyle(config['element-link-style'] === 'icon' ? 'icon' : 'underline');
-  const heading = readHeadingSettings(config);
-  applyHeadingClass('colored', heading.enabled ? 'on' : 'off');
-  applyHeadingClass('colored-outline', heading.outline ? 'on' : 'off');
-  applyHeadingClass('colored-initial-hue-rule', heading.initialHueRule);
-  applyHeadingClass('colored-color-style', heading.colorStyle);
-  applyHeadingClass('level', heading.level ? 'on' : 'off');
-  if (heading.enabled && heading.initialHueRule === 'fixed') {
-    document.documentElement.style.setProperty('--_element-heading-colored-initial-hue', String(heading.initialHue));
+  const values = readConfig(config);
+  applyLinkStyle(values['element-link-style']);
+  applyHeadingClass('colored', values['element-heading-colored'] ? 'on' : 'off');
+  applyHeadingClass('colored-outline', values['element-heading-colored-outline'] ? 'on' : 'off');
+  applyHeadingClass('colored-initial-hue-rule', values['element-heading-colored-initial-hue-rule']);
+  applyHeadingClass('colored-color-style', values['element-heading-colored-color-style']);
+  applyHeadingClass('level', values['element-heading-level'] ? 'on' : 'off');
+  if (values['element-heading-colored'] && values['element-heading-colored-initial-hue-rule'] === 'fixed') {
+    document.documentElement.style.setProperty('--_element-heading-colored-initial-hue', String(values['element-heading-colored-initial-hue']));
   } else {
     document.documentElement.style.removeProperty('--_element-heading-colored-initial-hue');
   }
@@ -86,13 +74,7 @@ export function initElement(): Promise<void> {
     applyElementSettings(getConfig());
   });
 }
-function buildSettingsHTML(i18n: Record<string, string>, heading: HeadingSettings): string {
-  const colorStyleOptions = ['soft', 'default', 'vivid']
-    .map(value => `<option value="${value}">${i18n[`elementHeadingColoredColorStyle${value.charAt(0).toUpperCase() + value.slice(1)}`]}</option>`)
-    .join('');
-  const ruleOptions = ['theme', 'fixed', 'accent']
-    .map(value => `<option value="${value}">${i18n[`elementHeadingColoredInitialHueRule${value.charAt(0).toUpperCase() + value.slice(1)}`]}</option>`)
-    .join('');
+function buildSettingsHTML(i18n: Record<string, string>): string {
   return `<div class="b3-dialog__content">
     <div class="config__tab-container">
       <div class="config-group">
@@ -105,8 +87,9 @@ function buildSettingsHTML(i18n: Record<string, string>, heading: HeadingSetting
             </div>
             <span class="fn__space"></span>
             <select class="b3-select fn__flex-center fn__size200" id="neo-element-link-style">
-              <option value="underline">${i18n.elementLinkStyleUnderline}</option>
-              <option value="icon">${i18n.elementLinkStyleIcon}</option>
+              ${linkStyleOptions.map(value =>
+                `<option value="${value}">${i18n[`elementLinkStyle${value.charAt(0).toUpperCase() + value.slice(1)}`]}</option>`
+              ).join('')}
             </select>
           </label>
         </div>
@@ -129,7 +112,9 @@ function buildSettingsHTML(i18n: Record<string, string>, heading: HeadingSetting
             </div>
             <span class="fn__space"></span>
             <select class="b3-select fn__flex-center fn__size200" id="neo-element-heading-colored-initial-hue-rule">
-              ${ruleOptions}
+              ${ruleOptions.map(value =>
+                `<option value="${value}">${i18n[`elementHeadingColoredInitialHueRule${value.charAt(0).toUpperCase() + value.slice(1)}`]}</option>`
+              ).join('')}
             </select>
           </label>
           <label class="fn__flex b3-label config-item fn__none">
@@ -139,7 +124,9 @@ function buildSettingsHTML(i18n: Record<string, string>, heading: HeadingSetting
             </div>
             <span class="fn__space"></span>
             <select class="b3-select fn__flex-center fn__size200" id="neo-element-heading-colored-color-style">
-              ${colorStyleOptions}
+              ${colorStyleOptions.map(value =>
+                `<option value="${value}">${i18n[`elementHeadingColoredColorStyle${value.charAt(0).toUpperCase() + value.slice(1)}`]}</option>`
+              ).join('')}
             </select>
           </label>
           <label class="fn__flex b3-label config-item fn__none" id="neo-element-heading-colored-initial-hue-item">
@@ -148,8 +135,8 @@ function buildSettingsHTML(i18n: Record<string, string>, heading: HeadingSetting
               <div class="b3-label__text">${i18n.elementHeadingColoredInitialHueTip}</div>
             </div>
             <span class="fn__space"></span>
-            <div class="b3-tooltips b3-tooltips__n fn__flex-center" id="neo-element-heading-colored-initial-hue-tooltip" aria-label="${heading.initialHue}deg">
-              <input class="b3-slider fn__size200 neo-colored-hue-slider neo-colored-hue-slider--element-heading" data-colorstyle="${heading.colorStyle}" id="neo-element-heading-colored-initial-hue" min="0" max="360" step="1" type="range" value="${heading.initialHue}">
+            <div class="b3-tooltips b3-tooltips__n fn__flex-center" id="neo-element-heading-colored-initial-hue-tooltip">
+              <input class="b3-slider fn__size200 neo-colored-hue-slider neo-colored-hue-slider--element-heading" id="neo-element-heading-colored-initial-hue" min="0" max="360" type="range">
             </div>
           </label>
           <label class="fn__flex b3-label config-item fn__none">
@@ -185,15 +172,10 @@ export async function showElementSettings(): Promise<void> {
   const isCurrent = createNeoLifecycleGuard();
   await loadConfig();
   if (!isCurrent() || revision !== configRevision) return;
-  const config = normalizeElementConfig(getConfig());
-  const heading = readHeadingSettings(config);
+  const initialConfig = readConfig(getConfig());
   const dialog = new Dialog({
-    title: `<div class="fn__flex">
-      <div class="fn__ellipsis">${plugin.i18n.elementSettings}</div>
-      <span class="fn__space"></span>
-      <button type="button" class="b3-button b3-button--small fn__flex-center" id="neo-element-reset-default">${plugin.i18n.elementResetDefault}</button>
-    </div>`,
-    content: buildSettingsHTML(plugin.i18n, heading),
+    title: buildSettingsTitle(plugin.i18n.elementSettings, plugin.i18n.settingsResetDefault, 'neo-element-reset-default'),
+    content: buildSettingsHTML(plugin.i18n),
   });
   dialog.element.classList.add('neo-settings-dialog');
   const linkStyleSelect = dialog.element.querySelector<HTMLSelectElement>('#neo-element-link-style')!;
@@ -201,17 +183,15 @@ export async function showElementSettings(): Promise<void> {
   const ruleSelect = dialog.element.querySelector<HTMLSelectElement>('#neo-element-heading-colored-initial-hue-rule')!;
   const colorStyleSelect = dialog.element.querySelector<HTMLSelectElement>('#neo-element-heading-colored-color-style')!;
   const outlineSwitch = dialog.element.querySelector<HTMLInputElement>('#neo-element-heading-colored-outline')!;
+  const hueSlider = dialog.element.querySelector<HTMLInputElement>('#neo-element-heading-colored-initial-hue')!;
   const levelSwitch = dialog.element.querySelector<HTMLInputElement>('#neo-element-heading-level')!;
   const hueItem = dialog.element.querySelector<HTMLElement>('#neo-element-heading-colored-initial-hue-item')!;
-  const hueSlider = dialog.element.querySelector<HTMLInputElement>('#neo-element-heading-colored-initial-hue')!;
-  const hueTooltip = dialog.element.querySelector<HTMLElement>('#neo-element-heading-colored-initial-hue-tooltip')!;
-  linkStyleSelect.value = config['element-link-style'] === 'icon' ? 'icon' : 'underline';
-  headingSwitch.checked = heading.enabled;
-  ruleSelect.value = heading.initialHueRule;
-  colorStyleSelect.value = heading.colorStyle;
-  outlineSwitch.checked = heading.outline;
-  levelSwitch.checked = heading.level;
+  const tooltip = dialog.element.querySelector<HTMLElement>('#neo-element-heading-colored-initial-hue-tooltip')!;
+  const resetButton = dialog.element.querySelector<HTMLButtonElement>('#neo-element-reset-default')!;
+  const cancelButton = dialog.element.querySelector<HTMLButtonElement>('#neo-element-cancel')!;
+  const confirmButton = dialog.element.querySelector<HTMLButtonElement>('#neo-element-confirm')!;
   const updateVisibility = (): void => {
+    hueSlider.dataset.colorstyle = colorStyleSelect.value;
     const enabled = headingSwitch.checked;
     ruleSelect.closest('.config-item')?.classList.toggle('fn__none', !enabled);
     colorStyleSelect.closest('.config-item')?.classList.toggle('fn__none', !enabled || ruleSelect.value === 'accent');
@@ -220,51 +200,52 @@ export async function showElementSettings(): Promise<void> {
   };
   headingSwitch.addEventListener('change', updateVisibility);
   ruleSelect.addEventListener('change', updateVisibility);
-  colorStyleSelect.addEventListener('change', () => {
-    const value = colorStyleSelect.value;
-    hueSlider.setAttribute('data-colorstyle', value === 'soft' || value === 'vivid' ? value : 'default');
-  });
-  hueSlider.addEventListener('input', () => {
-    hueTooltip.setAttribute('aria-label', `${hueSlider.value}deg`);
-  });
-  updateVisibility();
-  dialog.element.querySelector('#neo-element-reset-default')?.addEventListener('click', () => {
-    if (!isCurrent()) return;
-    linkStyleSelect.value = 'underline';
-    headingSwitch.checked = false;
-    ruleSelect.value = 'theme';
-    colorStyleSelect.value = 'default';
-    outlineSwitch.checked = true;
-    levelSwitch.checked = false;
-    hueSlider.value = '0';
-    hueSlider.setAttribute('data-colorstyle', 'default');
-    hueTooltip.setAttribute('aria-label', '0deg');
+  colorStyleSelect.addEventListener('change', updateVisibility);
+  const updateTooltip = (): void => {
+    tooltip.setAttribute('aria-label', `${hueSlider.value}deg`);
+  };
+  hueSlider.addEventListener('input', updateTooltip);
+  function setFormValues(config: ModuleConfig): void {
+    linkStyleSelect.value = config['element-link-style'];
+    headingSwitch.checked = config['element-heading-colored'];
+    ruleSelect.value = config['element-heading-colored-initial-hue-rule'];
+    colorStyleSelect.value = config['element-heading-colored-color-style'];
+    outlineSwitch.checked = config['element-heading-colored-outline'];
+    hueSlider.value = String(config['element-heading-colored-initial-hue']);
+    levelSwitch.checked = config['element-heading-level'];
     updateVisibility();
+    updateTooltip();
+  }
+  function getFormValues(): ModuleConfig {
+    return readConfig({
+      'element-link-style': linkStyleSelect.value,
+      'element-heading-colored': headingSwitch.checked,
+      'element-heading-colored-initial-hue-rule': ruleSelect.value,
+      'element-heading-colored-color-style': colorStyleSelect.value,
+      'element-heading-colored-outline': outlineSwitch.checked,
+      'element-heading-colored-initial-hue': hueSlider.valueAsNumber,
+      'element-heading-level': levelSwitch.checked,
+    });
+  }
+  setFormValues(initialConfig);
+  resetButton.addEventListener('click', () => {
+    if (!isCurrent() || !dialog.element.isConnected) return;
+    setFormValues(defaultConfig);
   });
-  dialog.element.querySelector('#neo-element-cancel')?.addEventListener('click', () => dialog.destroy());
-  dialog.element.querySelector('#neo-element-confirm')?.addEventListener('click', () => {
+  cancelButton.addEventListener('click', () => dialog.destroy());
+  confirmButton.addEventListener('click', () => {
     if (!isCurrent() || !dialog.element.isConnected) {
       dialog.destroy();
       return;
     }
-    const colorStyle = colorStyleSelect.value;
-    const rule = ruleSelect.value;
-    const hue = Number(hueSlider.value);
-    const settings: ElementConfig = {
-      'element-link-style': linkStyleSelect.value === 'icon' ? 'icon' : 'underline',
-      'element-heading-colored': headingSwitch.checked,
-      'element-heading-colored-outline': outlineSwitch.checked,
-      'element-heading-level': levelSwitch.checked,
-      'element-heading-colored-color-style': colorStyle === 'soft' || colorStyle === 'vivid' ? colorStyle : 'default',
-      'element-heading-colored-initial-hue-rule': rule === 'fixed' || rule === 'accent' ? rule : 'theme',
-      'element-heading-colored-initial-hue': Number.isFinite(hue) ? Math.min(360, Math.max(0, Math.round(hue))) : 0,
-    };
-    const patch = Object.fromEntries(
-      Object.entries(settings).filter(([key, value]) => value !== config[key as keyof ElementConfig]),
-    ) as Partial<Config>;
+    const nextConfig = getFormValues();
+    const patch: Partial<ModuleConfig> = { ...nextConfig };
+    for (const key of Object.keys(nextConfig) as (keyof ModuleConfig)[]) {
+      if (nextConfig[key] === initialConfig[key]) delete patch[key];
+    }
     if (Object.keys(patch).length > 0) {
-      configRevision += 1;
       saveConfig(patch);
+      configRevision += 1;
       applyElementSettings(getConfig());
     }
     dialog.destroy();

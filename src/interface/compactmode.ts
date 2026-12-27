@@ -1,11 +1,21 @@
 import { fetchSyncPost, showMessage } from 'siyuan';
 import { getPlugin } from '../main/context';
-import { getConfig, loadConfig, saveConfig, type Config } from '../main/data';
+import { saveConfig, loadConfig, getConfig, type Config } from '../main/data';
 import { createNeoLifecycleGuard } from '../main/lifecycle';
-import { Dialog } from '../modules/dialog';
+import { buildSettingsTitle, Dialog } from '../modules/dialog';
+const defaultConfig = {
+  'compactmode-editor': true,
+} satisfies Config;
+type ModuleConfig = Required<Pick<Config, keyof typeof defaultConfig>>;
+function readConfig(config: Partial<Record<keyof ModuleConfig, unknown>>): ModuleConfig {
+  return {
+    'compactmode-editor': typeof config['compactmode-editor'] === 'boolean'
+      ? config['compactmode-editor'] : defaultConfig['compactmode-editor'],
+  };
+}
 let pending: symbol | null = null;
 export function isCompactModeEditorEnabled(config: Config): boolean {
-  return (config['compactmode-editor'] ?? true) === true;
+  return readConfig(config)['compactmode-editor'];
 }
 function applyEditorSetting(): void {
   document.documentElement.classList.toggle('neo-compactmode-editor-on', isCompactModeEditorEnabled(getConfig()));
@@ -25,10 +35,10 @@ export async function showCompactModeSettings(): Promise<void> {
   const isCurrent = createNeoLifecycleGuard();
   await loadConfig();
   if (!isCurrent()) return;
-  const initialEditor = isCompactModeEditorEnabled(getConfig());
   const { i18n } = plugin;
+  const initialConfig = readConfig(getConfig());
   const dialog = new Dialog({
-    title: i18n.compactModeSettings,
+    title: buildSettingsTitle(i18n.compactModeSettings, i18n.settingsResetDefault, 'neo-compactmode-reset-default'),
     content: `<div class="b3-dialog__content">
       <div class="config__tab-container">
         <div class="config-group">
@@ -52,12 +62,32 @@ export async function showCompactModeSettings(): Promise<void> {
     </div>`,
   });
   dialog.element.classList.add('neo-settings-dialog');
-  const editor = dialog.element.querySelector<HTMLInputElement>('#neo-compactmode-editor');
-  if (editor) editor.checked = initialEditor;
-  dialog.element.querySelector('#neo-compactmode-cancel')?.addEventListener('click', () => dialog.destroy());
-  dialog.element.querySelector('#neo-compactmode-confirm')?.addEventListener('click', () => {
-    if (isCurrent() && dialog.element.isConnected && editor && editor.checked !== initialEditor) {
-      saveConfig({ 'compactmode-editor': editor.checked });
+  const editorSwitch = dialog.element.querySelector<HTMLInputElement>('#neo-compactmode-editor')!;
+  const resetButton = dialog.element.querySelector<HTMLButtonElement>('#neo-compactmode-reset-default')!;
+  const cancelButton = dialog.element.querySelector<HTMLButtonElement>('#neo-compactmode-cancel')!;
+  const confirmButton = dialog.element.querySelector<HTMLButtonElement>('#neo-compactmode-confirm')!;
+  function setFormValues(config: ModuleConfig): void {
+    editorSwitch.checked = config['compactmode-editor'];
+  }
+  function getFormValues(): ModuleConfig {
+    return readConfig({
+      'compactmode-editor': editorSwitch.checked,
+    });
+  }
+  setFormValues(initialConfig);
+  resetButton.addEventListener('click', () => {
+    if (!isCurrent() || !dialog.element.isConnected) return;
+    setFormValues(defaultConfig);
+  });
+  cancelButton.addEventListener('click', () => dialog.destroy());
+  confirmButton.addEventListener('click', () => {
+    if (!isCurrent() || !dialog.element.isConnected) {
+      dialog.destroy();
+      return;
+    }
+    const nextConfig = getFormValues();
+    if (nextConfig['compactmode-editor'] !== initialConfig['compactmode-editor']) {
+      saveConfig(nextConfig);
       applyEditorSetting();
     }
     dialog.destroy();

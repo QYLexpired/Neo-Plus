@@ -3,20 +3,21 @@ import { ensureCss, removeCss } from '../modules/cssloader';
 import { featureCss } from '../modules/csschunks';
 import { saveConfig, loadConfig, getConfig, type Config } from '../main/data';
 import { getPlugin } from '../main/context';
-import { Dialog } from '../modules/dialog';
+import { buildSettingsTitle, Dialog } from '../modules/dialog';
 import { createNeoLifecycleGuard } from '../main/lifecycle';
 import { getThemeMode } from '../modules/thememode';
 type WaveRefraction = {
   element: HTMLDivElement;
   filter: SVGFilterElement;
   image: SVGFEImageElement;
-  displacements: SVGFEDisplacementMapElement[];
+  displacements: SVGFEDisplacementMapElement[] | null;
   frame: number;
   isCurrent: () => boolean;
 };
 type WaveDisplacementMap = { url: string; loaded: boolean; ready: Promise<boolean>; cancel: () => void };
 type FluidCursorWave = { x: number; y: number; startTime: number; scale: number; strength: number; refraction: WaveRefraction | null };
-type WaveGeometryPoint = { offset: number; radius: number; x: number; y: number; edge: number };
+type WaveRing = { radius: number; slope: number; normal: number; mapNormal: number };
+type WaveGeometryPoint = { offset: number; ring: WaveRing; x: number; y: number; edge: number };
 type FluidCursorTrailPoint = { x: number; y: number; angle: number; pressure: number; turn: number };
 type FluidCursorTrailEdgePoint = { x: number; y: number };
 type FluidCursorRainbowPoint = { x: number; y: number; distance: number };
@@ -42,6 +43,7 @@ const wavePresses = new Map<number, number>();
 let waveSurface: HTMLCanvasElement | null = null;
 let waveContext: CanvasRenderingContext2D | null = null;
 let wavePixels: ImageData | null = null;
+let waveRings: WaveRing[] = [];
 let waveGeometry: WaveGeometryPoint[] = [];
 let waveColorSource = '';
 let waveColorValues: Uint8ClampedArray | null = null;
@@ -60,6 +62,7 @@ let cachedBaseColor = '';
 let rainbowSurface: HTMLCanvasElement | null = null;
 let rainbowContext: CanvasRenderingContext2D | null = null;
 let rainbowColorSource = '';
+let rainbowColorPrefix = '';
 let rainbowColors: string[] = [];
 let gildedSurface: HTMLCanvasElement | null = null;
 let gildedPattern: CanvasPattern | null = null;
@@ -67,19 +70,47 @@ let gildedColorSource = '';
 let lastColorFetchTime = 0;
 const colorRefreshInterval = 500;
 const trailResetInterval = 200;
+const trailSegments = 10;
+const trailSteps = 4;
+const trailSamples = trailSegments * trailSteps + 1;
+function createTrailEdge(): FluidCursorTrailEdgePoint[] {
+  return Array.from({ length: trailSamples }, () => ({ x: 0, y: 0 }));
+}
+const trailLeft = createTrailEdge();
+const trailRight = createTrailEdge();
+const neonLeft = createTrailEdge();
+const neonRight = createTrailEdge();
+const trailCenters = Array.from({ length: trailSamples }, () => ({ x: 0, y: 0, distance: 0 }));
+const neonDistances = new Float64Array(trailSamples);
 const waveDuration = 1;
 const waveRadius = 36;
 const waveMapFrames = 30;
 const waveDispersion = 0.16;
-let trailOn = true;
-let trailColor: NonNullable<Config['fluidcursor-trail-color']> = 'aurora';
-let waveOn = true;
+const waveSpecularBase = 0.9165;
+const waveReflectionBase = waveSpecularBase ** 24;
+const trailColorOptions = ['aurora', 'ink', 'rainbow', 'neon', 'gilded', 'glass'] as const;
+const defaultConfig = {
+  'fluidcursor-trail': true,
+  'fluidcursor-trail-color': 'aurora',
+  'fluidcursor-wave': true,
+} satisfies Config;
+type ModuleConfig = Required<Pick<Config, keyof typeof defaultConfig>>;
+function readConfig(config: Partial<Record<keyof ModuleConfig, unknown>>): ModuleConfig {
+  return {
+    'fluidcursor-trail': typeof config['fluidcursor-trail'] === 'boolean'
+      ? config['fluidcursor-trail'] : defaultConfig['fluidcursor-trail'],
+    'fluidcursor-trail-color': trailColorOptions.find(value => value === config['fluidcursor-trail-color'])
+      ?? defaultConfig['fluidcursor-trail-color'],
+    'fluidcursor-wave': typeof config['fluidcursor-wave'] === 'boolean'
+      ? config['fluidcursor-wave'] : defaultConfig['fluidcursor-wave'],
+  };
+}
+let trailOn: boolean = defaultConfig['fluidcursor-trail'];
+let trailColor: NonNullable<Config['fluidcursor-trail-color']> = defaultConfig['fluidcursor-trail-color'];
+let waveOn: boolean = defaultConfig['fluidcursor-wave'];
 let syncFluidCursorOptions: (() => void) | null = null;
 let neoFeatureActive = false;
 let configRevision = 0;
-function normalizeFluidCursorTrailColor(value: unknown): typeof trailColor {
-  return value === 'ink' || value === 'rainbow' || value === 'neon' || value === 'gilded' ? value : 'aurora';
-}
 function clearHideCursorTimeout(): void {
   if (hideCursorTimeout === null) return;
   clearTimeout(hideCursorTimeout);
@@ -104,7 +135,7 @@ function updateDisplayColor(): void {
     return;
   }
   const baseColor = refreshBaseColor();
-  if (trailColor === 'rainbow' || trailColor === 'neon' || trailColor === 'gilded') {
+  if (trailColor === 'rainbow' || trailColor === 'neon' || trailColor === 'gilded' || trailColor === 'glass') {
     cachedDisplayColor = baseColor;
     return;
   }
@@ -192,6 +223,200 @@ function advanceFluidCursorTrail(deltaTime: number, shrinkProgress: number, targ
     }
   }
 }
+const glassFactors = Array.from({ length: 3 }, (_, i) => (0.12 + i * 0.035) / trailSamples);
+function glassFilterState(filter: SVGFilterElement, sign: number, group: number) {
+  const offsets = Array.from(filter.querySelectorAll('feOffset'), (offset, i) => {
+    const channel = group === 2 && i === 1 ? 2 : i;
+    return { x: offset.dx, y: offset.dy, k: sign * glassFactors[channel], channel, lastX: NaN, lastY: NaN };
+  });
+  return { url: `url("#${filter.id}")`, offsets };
+}
+// Group 0 shares RGB. Group 1 keeps R separate, group 2 keeps B separate.
+// Group 3 always uses the original three-channel filter.
+function createSharedGlassFilter(svg: SVGSVGElement, sign: number, group: number) {
+  const filter = document.createElementNS('http://www.w3.org/2000/svg', 'filter');
+  filter.id = 'neo-trail-glass-' + (sign > 0 ? 'left-' : 'right-') + group;
+  filter.setAttribute('color-interpolation-filters', 'sRGB');
+  const green = group === 2 ? 1 : 0;
+  filter.innerHTML = group === 0 ? '<feOffset in="SourceGraphic"/>' : `
+    <feOffset in="SourceGraphic"/>
+    <feColorMatrix values="1 0 0 0 0  0 ${green} 0 0 0  0 0 0 0 0  0 0 0 1 0" result="first"/>
+    <feOffset in="SourceGraphic"/>
+    <feColorMatrix values="0 0 0 0 0  0 ${1 - green} 0 0 0  0 0 1 0 0  0 0 0 1 0" result="second"/>
+    <feBlend in="first" in2="second" mode="screen"/>`;
+  svg.appendChild(filter);
+  return glassFilterState(filter, sign, group);
+}
+function createGlassLens(host: HTMLCanvasElement) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('width', '0');
+  svg.setAttribute('height', '0');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.style.position = 'fixed';
+  const sides = [1, -1].map(sign => {
+    const filter = document.createElementNS('http://www.w3.org/2000/svg', 'filter');
+    filter.id = 'neo-trail-glass-' + (sign > 0 ? 'left' : 'right');
+    filter.setAttribute('color-interpolation-filters', 'sRGB');
+    filter.innerHTML = `
+      <feOffset in="SourceGraphic"/>
+      <feColorMatrix values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="red"/>
+      <feOffset in="SourceGraphic"/>
+      <feColorMatrix values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="green"/>
+      <feOffset in="SourceGraphic"/>
+      <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="blue"/>
+      <feBlend in="red" in2="green" mode="screen" result="rg"/>
+      <feBlend in="rg" in2="blue" mode="screen"/>`;
+    svg.appendChild(filter);
+    const layer = document.createElement('div');
+    layer.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;z-index:999999;contain:strict;';
+    layer.setAttribute('aria-hidden', 'true');
+    layer.style.backdropFilter = `url("#${filter.id}")`;
+    const filters: ReturnType<typeof glassFilterState>[] = [];
+    filters[3] = glassFilterState(filter, sign, 3);
+    return { sign, layer, filters, active: 3 };
+  });
+  // Keep per-frame style changes out of document-wide mutation observers.
+  const root = document.createElement('div');
+  root.style.display = 'contents';
+  root.setAttribute('aria-hidden', 'true');
+  root.attachShadow({ mode: 'closed' }).append(svg, ...sides.map(side => side.layer));
+  host.before(root);
+  return { root, svg, sides, width: 0, height: 0, visible: true };
+}
+let glassLens: ReturnType<typeof createGlassLens> | null = null;
+let glassSupported: boolean | undefined;
+function releaseGlassTrail(): void {
+  glassLens?.root.remove();
+  glassLens = null;
+}
+// Leave space around the clip to avoid resizing both backdrop layers on every frame.
+// Shrink with hysteresis so a short trail cannot retain a large backing area.
+function glassExtent(size: number, current: number): number {
+  return size > current || size + 160 < current ? Math.ceil((size + 32) / 96) * 96 : current;
+}
+function glassPoint(x: number, y: number): string {
+  return Math.round(x * 100) / 100 + ' ' + Math.round(y * 100) / 100 + ' ';
+}
+// Chromium rasterizes feOffset at device-pixel positions. Keep fractional
+// offsets on other engines and near half-pixel ties, where rounding can differ.
+const glassShift = new Float64Array(6);
+const glassChromium = typeof navigator !== 'undefined' && navigator.userAgent.includes('Chrome/');
+function glassChannelGroup(dx: number, dy: number): number {
+  const ratio = window.devicePixelRatio;
+  // Fractional raster scales can sample differently when the layer translates.
+  if (!glassChromium || (ratio !== 1 && ratio !== 2) || (window.visualViewport?.scale ?? 1) !== 1) return 3;
+  for (let i = 0; i < glassFactors.length; i++) {
+    const k = glassFactors[i];
+    const x = Math.round(dx * k * 100) * ratio;
+    const y = Math.round(dy * k * 100) * ratio;
+    const px = Math.round(x / 100), py = Math.round(y / 100);
+    if (Math.abs(x - px * 100) >= 49 || Math.abs(y - py * 100) >= 49) return 3;
+    glassShift[i * 2] = px * 100 / ratio;
+    glassShift[i * 2 + 1] = py * 100 / ratio;
+  }
+  const rg = glassShift[0] === glassShift[2] && glassShift[1] === glassShift[3];
+  const gb = glassShift[2] === glassShift[4] && glassShift[3] === glassShift[5];
+  // Bit 0 separates R from G; bit 1 separates G from B.
+  return (rg ? 0 : 1) + (gb ? 0 : 2);
+}
+function updateGlassLens(scale: number, minX: number, minY: number, maxX: number, maxY: number): void {
+  const x = Math.floor(minX) - 10, y = Math.floor(minY) - 10;
+  const width = Math.ceil(maxX) + 10 - x, height = Math.ceil(maxY) + 10 - y;
+  // Bound the filter cost on long diagonal jumps. Canvas highlights stay continuous.
+  if (canvas && scale > 0.2 && width * height < 180000 &&
+      (glassSupported ??= CSS.supports('backdrop-filter', 'url("#neo-trail-glass-left")'))) {
+    const lens = glassLens ??= createGlassLens(canvas);
+    let w = glassExtent(width, lens.width), h = glassExtent(height, lens.height);
+    // Do not let the spare capacity push a fast sweep over the filter budget.
+    if (w * h > 180000) {
+      w = width;
+      h = height;
+    }
+    const translation = `${x}px ${y}px`;
+    // Average the cross sections for the two opposing RGB offsets.
+    let dx = 0, dy = 0, center = '';
+    for (let i = trailSamples - 1; i >= 0; i--) {
+      const a = trailLeft[i], b = trailRight[i];
+      dx += a.x - b.x;
+      dy += a.y - b.y;
+      center += glassPoint((a.x + b.x) / 2 - x, (a.y + b.y) / 2 - y);
+    }
+    const group = glassChannelGroup(dx, dy);
+    if (group === 0 && !glassShift[0] && !glassShift[1]) {
+      hideGlassLens();
+      return;
+    }
+    for (const side of lens.sides) {
+      const { sign, layer, filters } = side;
+      const filter = filters[group] ??= createSharedGlassFilter(lens.svg, sign, group);
+      if (side.active !== group) {
+        layer.style.backdropFilter = filter.url;
+        side.active = group;
+      }
+      const edge = sign > 0 ? trailLeft : trailRight;
+      let d = 'M';
+      for (const p of edge) d += glassPoint(p.x - x, p.y - y);
+      const style = layer.style;
+      if (!lens.visible) style.visibility = '';
+      style.translate = translation;
+      if (w !== lens.width) style.width = w + 'px';
+      if (h !== lens.height) style.height = h + 'px';
+      style.clipPath = `path("${d}${center}Z")`;
+      for (const offset of filter.offsets) {
+        // Keep both original signed offsets for the full three-channel path.
+        const mx = group === 3 ? Math.round(dx * offset.k * 100) : sign * glassShift[offset.channel * 2];
+        const my = group === 3 ? Math.round(dy * offset.k * 100) : sign * glassShift[offset.channel * 2 + 1];
+        if (mx !== offset.lastX) {
+          offset.x.baseVal = mx / 100;
+          offset.lastX = mx;
+        }
+        if (my !== offset.lastY) {
+          offset.y.baseVal = my / 100;
+          offset.lastY = my;
+        }
+      }
+    }
+    lens.width = w;
+    lens.height = h;
+    lens.visible = true;
+  } else hideGlassLens();
+}
+function hideGlassLens(): void {
+  if (glassLens?.visible) {
+    for (const side of glassLens.sides) side.layer.style.visibility = 'hidden';
+    glassLens.visible = false;
+  }
+}
+function drawGlassTrail(c: CanvasRenderingContext2D, scale: number, minX: number, minY: number, maxX: number, maxY: number): void {
+  updateGlassLens(scale, minX, minY, maxX, maxY);
+  const dark = getThemeMode() === 'dark';
+  c.save();
+  c.globalAlpha = 0.085;
+  c.fill();
+  c.clip();
+  c.lineJoin = 'round';
+  c.lineWidth = 2.9 * scale;
+  c.globalAlpha = dark ? 0.36 : 0.60;
+  c.strokeStyle = `oklch(from ${cachedDisplayColor} clamp(0.45, l, 0.62) c h)`;
+  c.stroke();
+  c.lineWidth = 1.25 * scale;
+  c.globalAlpha = dark ? 0.42 : 0.88;
+  c.strokeStyle = dark ? `oklch(from ${cachedDisplayColor} 0.81 calc(c * 0.44) h)` : 'white';
+  c.stroke();
+  // Project a fixed light direction onto each cross section of the ribbon.
+  c.beginPath();
+  for (let i = 0; i < trailLeft.length; i++) {
+    const a = trailLeft[i], b = trailRight[i];
+    const dx = a.x - b.x, dy = a.y - b.y;
+    const t = 0.5 + 0.36 * (0.52 * dx - 0.87 * dy) / Math.max(0.01, Math.hypot(dx, dy));
+    c.lineTo(b.x + t * dx, b.y + t * dy);
+  }
+  c.strokeStyle = `oklch(from ${cachedDisplayColor} ${dark ? 0.76 : 0.69} calc(c * 0.82) h)`;
+  c.globalAlpha = dark ? 0.16 : 0.24;
+  c.lineWidth = 0.82 * scale;
+  c.stroke();
+  c.restore();
+}
 function releaseGildedTrail(): void {
   if (gildedSurface) {
     if (ctx) ctx.fillStyle = cachedDisplayColor;
@@ -257,20 +482,63 @@ function releaseRainbowTrail(): void {
   rainbowSurface = null;
   rainbowContext = null;
   rainbowColorSource = '';
+  rainbowColorPrefix = '';
   rainbowColors = [];
 }
-function getRainbowTrailColor(progress: number): string {
-  const endColor = `oklch(from ${cachedDisplayColor} l c calc(h + 120))`;
-  return `color-mix(in oklch increasing hue, ${cachedDisplayColor}, ${endColor} ${progress * 100}%)`;
+function resolveRainbowColor(context: CanvasRenderingContext2D, expression: string): string {
+  function readColor(value: string): string {
+    context.fillStyle = '#000';
+    context.fillStyle = value;
+    return context.fillStyle;
+  }
+  const channels = /^oklch\(([\d.e+-]+) ([\d.e+-]+) ([\d.e+-]+)\)$/;
+  const serialized = readColor(expression);
+  const components = channels.exec(serialized);
+  if (!components) return expression;
+  const lightness = (Math.floor(Number(components[1]) * 1024) - 1) / 1024;
+  const chroma = (Math.floor(Number(components[2]) * 1024) - 1) / 1024;
+  const hue = (Math.floor(Number(components[3]) * 128) - 1) / 128;
+  function readResidual(color: string): string {
+    return readColor(`oklch(from ${color} calc((l - ${lightness}) * 256) calc((c - ${chroma}) * 256) calc((h - ${hue}) * 8192))`);
+  }
+  const residual = readResidual(expression);
+  const digits = channels.exec(residual);
+  if (!digits) return expression;
+  const l = Math.fround(lightness + Number(digits[1]) / 256);
+  const c = Math.fround(chroma + Number(digits[2]) / 256);
+  const h = Math.fround(hue + Number(digits[3]) / 8192);
+  const resolved = `oklch(${l} ${c} ${h})`;
+  return readColor(resolved) === serialized && readResidual(resolved) === residual ? resolved : expression;
 }
-function drawRainbowTrail(c: CanvasRenderingContext2D, centers: FluidCursorRainbowPoint[], scale: number): void {
+function prepareRainbowColors(context: CanvasRenderingContext2D, color: string): void {
+  if (rainbowColorSource === color) return;
+  const end = `oklch(from ${color} l c calc(h + 120))`;
+  const prefix = `color-mix(in oklch increasing hue, ${color}, `;
+  const original = `${prefix}${end} `;
+  context.save();
+  try {
+    const resolvedEnd = resolveRainbowColor(context, end);
+    rainbowColorPrefix = `${prefix}${resolvedEnd} `;
+    rainbowColors = Array.from({ length: 121 }, (_, index) => {
+      const expression = `${original}${index / 120 * 100}%)`;
+      return resolvedEnd === end ? expression : resolveRainbowColor(context, expression);
+    });
+    rainbowColorSource = color;
+  } finally {
+    context.restore();
+  }
+}
+function getRainbowTrailColor(progress: number): string {
+  return `${rainbowColorPrefix}${progress * 100}%)`;
+}
+function drawRainbowTrail(c: CanvasRenderingContext2D, centers: FluidCursorRainbowPoint[], scale: number, minX: number, minY: number, maxX: number, maxY: number): void {
   const length = centers[centers.length - 1]?.distance ?? 0;
   if (length < 0.0001) return;
   const padding = 8 * scale + 2;
-  const left = Math.max(0, Math.floor(Math.min(...centers.map(point => point.x)) - padding));
-  const top = Math.max(0, Math.floor(Math.min(...centers.map(point => point.y)) - padding));
-  const right = Math.min(window.innerWidth, Math.ceil(Math.max(...centers.map(point => point.x)) + padding));
-  const bottom = Math.min(window.innerHeight, Math.ceil(Math.max(...centers.map(point => point.y)) + padding));
+  const left = Math.max(0, Math.floor(minX - padding));
+  const top = Math.max(0, Math.floor(minY - padding));
+  const right = Math.min(window.innerWidth, Math.ceil(maxX + padding));
+  const bottom = Math.min(window.innerHeight, Math.ceil(maxY + padding));
   if (right <= left || bottom <= top) return;
   const resolution = canvas ? canvas.width / window.innerWidth : 1;
   const width = Math.ceil((right - left) * resolution);
@@ -286,17 +554,16 @@ function drawRainbowTrail(c: CanvasRenderingContext2D, centers: FluidCursorRainb
   if (!rainbowContext) return;
   if (rainbowSurface.width < capacityWidth) rainbowSurface.width = capacityWidth;
   if (rainbowSurface.height < capacityHeight) rainbowSurface.height = capacityHeight;
-  if (rainbowColorSource !== cachedDisplayColor) {
-    rainbowColorSource = cachedDisplayColor;
-    rainbowColors = Array.from({ length: 121 }, (_, index) => getRainbowTrailColor(index / 120));
-  }
+  prepareRainbowColors(rainbowContext, cachedDisplayColor);
   const context = rainbowContext;
   context.setTransform(resolution, 0, 0, resolution, -left * resolution, -top * resolution);
-  context.clearRect(left, top, rainbowSurface.width / resolution, rainbowSurface.height / resolution);
+  context.clearRect(left - 2, top - 2, width / resolution + 4, height / resolution + 4);
   context.fillStyle = cachedDisplayColor;
   context.fillRect(left, top, width / resolution, height / resolution);
   context.lineCap = 'round';
   context.lineWidth = padding * 2;
+  let previousProgress = 1;
+  let previousColor = rainbowColors[rainbowColors.length - 1];
   for (let index = centers.length - 1; index > 0; index -= 1) {
     const start = centers[index];
     const end = centers[index - 1];
@@ -305,12 +572,15 @@ function drawRainbowTrail(c: CanvasRenderingContext2D, centers: FluidCursorRainb
     const endProgress = start.distance / length;
     const colorSteps = rainbowColors.length - 1;
     const gradient = context.createLinearGradient(end.x, end.y, start.x, start.y);
-    gradient.addColorStop(0, getRainbowTrailColor(startProgress));
+    const startColor = getRainbowTrailColor(startProgress);
+    gradient.addColorStop(0, startColor);
     for (let colorIndex = Math.floor(startProgress * colorSteps) + 1; colorIndex < endProgress * colorSteps; colorIndex += 1) {
       const offset = (colorIndex / colorSteps - startProgress) / (endProgress - startProgress);
       gradient.addColorStop(offset, rainbowColors[colorIndex]);
     }
-    gradient.addColorStop(1, getRainbowTrailColor(endProgress));
+    gradient.addColorStop(1, endProgress === previousProgress ? previousColor : getRainbowTrailColor(endProgress));
+    previousProgress = startProgress;
+    previousColor = startColor;
     context.strokeStyle = gradient;
     context.beginPath();
     context.moveTo(start.x, start.y);
@@ -323,16 +593,16 @@ function drawRainbowTrail(c: CanvasRenderingContext2D, centers: FluidCursorRainb
   c.fillStyle = pattern;
   c.fill();
 }
-function traceFluidCursorTrail(c: CanvasRenderingContext2D, left: readonly FluidCursorTrailEdgePoint[], right: readonly FluidCursorTrailEdgePoint[]): void {
-  if (left.length === 0 || left.length !== right.length) return;
+function traceFluidCursorTrail(c: CanvasRenderingContext2D, left: readonly FluidCursorTrailEdgePoint[], right: readonly FluidCursorTrailEdgePoint[], count = left.length): void {
+  if (count === 0) return;
   c.beginPath();
   c.moveTo(left[0].x, left[0].y);
-  for (let index = 1; index < left.length; index += 1) c.lineTo(left[index].x, left[index].y);
-  for (let index = right.length - 1; index >= 0; index -= 1) c.lineTo(right[index].x, right[index].y);
+  for (let index = 1; index < count; index += 1) c.lineTo(left[index].x, left[index].y);
+  for (let index = count - 1; index >= 0; index -= 1) c.lineTo(right[index].x, right[index].y);
   c.closePath();
 }
 function drawNeonTrail(c: CanvasRenderingContext2D, left: readonly FluidCursorTrailEdgePoint[], right: readonly FluidCursorTrailEdgePoint[], scale: number): void {
-  const pixelScale = Math.hypot(c.getTransform().a, c.getTransform().b);
+  const pixelScale = c.getTransform().a;
   const alpha = c.globalAlpha;
   c.save();
   c.shadowOffsetX = 0;
@@ -349,32 +619,34 @@ function drawNeonTrail(c: CanvasRenderingContext2D, left: readonly FluidCursorTr
   c.shadowColor = 'transparent';
   c.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--b3-theme-background').trim();
   const inset = 0.18;
-  const distances = [0];
+  const distances = neonDistances;
   for (let index = 1; index < left.length; index += 1) {
     const dx = (left[index].x + right[index].x - left[index - 1].x - right[index - 1].x) / 2;
     const dy = (left[index].y + right[index].y - left[index - 1].y - right[index - 1].y) / 2;
-    distances.push(distances[index - 1] + Math.hypot(dx, dy));
+    distances[index] = distances[index - 1] + Math.hypot(dx, dy);
   }
   const length = distances[distances.length - 1];
   const cap = Math.min(1.5 * scale, length * 0.18);
-  const coreLeft: FluidCursorTrailEdgePoint[] = [];
-  const coreRight: FluidCursorTrailEdgePoint[] = [];
+  let coreCount = 0;
   function addCorePoint(index: number, progress: number): void {
     const leftX = left[index - 1].x + (left[index].x - left[index - 1].x) * progress;
     const leftY = left[index - 1].y + (left[index].y - left[index - 1].y) * progress;
     const rightX = right[index - 1].x + (right[index].x - right[index - 1].x) * progress;
     const rightY = right[index - 1].y + (right[index].y - right[index - 1].y) * progress;
-    coreLeft.push({ x: leftX + (rightX - leftX) * inset, y: leftY + (rightY - leftY) * inset });
-    coreRight.push({ x: rightX + (leftX - rightX) * inset, y: rightY + (leftY - rightY) * inset });
+    neonLeft[coreCount].x = leftX + (rightX - leftX) * inset;
+    neonLeft[coreCount].y = leftY + (rightY - leftY) * inset;
+    neonRight[coreCount].x = rightX + (leftX - rightX) * inset;
+    neonRight[coreCount].y = rightY + (leftY - rightY) * inset;
+    coreCount += 1;
   }
   for (let index = 1; index < left.length; index += 1) {
     const start = distances[index - 1];
     const end = distances[index];
     if (end <= cap || start >= length - cap || end - start < 0.0001) continue;
-    if (coreLeft.length === 0) addCorePoint(index, (Math.max(start, cap) - start) / (end - start));
+    if (coreCount === 0) addCorePoint(index, (Math.max(start, cap) - start) / (end - start));
     addCorePoint(index, (Math.min(end, length - cap) - start) / (end - start));
   }
-  traceFluidCursorTrail(c, coreLeft, coreRight);
+  traceFluidCursorTrail(c, neonLeft, neonRight, coreCount);
   c.fill();
   const tipRadius = 3.5 * scale;
   const tipVisibility = Math.min(1, length / (8 * scale)) ** 3;
@@ -406,20 +678,26 @@ function drawNeonTrail(c: CanvasRenderingContext2D, left: readonly FluidCursorTr
   strokeTip(headEnd, 0, -1);
   c.restore();
 }
-function drawFluidCursorTrail(c: CanvasRenderingContext2D, scale: number): void {
-  if (points.length < 2 || scale <= 0) return;
-  const segmentCount = Math.min(10, points.length - 1);
+type MarkCursorArea = (left: number, top: number, right: number, bottom: number) => void;
+function drawFluidCursorTrail(c: CanvasRenderingContext2D, scale: number, markArea: MarkCursorArea): void {
+  if (points.length <= trailSegments || scale <= 0) return releaseGlassTrail();
+  const segmentCount = trailSegments;
   let length = 0;
   for (let index = 0; index < segmentCount; index += 1) {
     length += Math.hypot(points[index + 1].x - points[index].x, points[index + 1].y - points[index].y);
   }
-  if (length < 0.0001) return;
+  if (length < 0.0001) return releaseGlassTrail();
   const tipLength = Math.min(8 * scale, length * 0.16);
-  const majorRadius = 3.9 * scale;
-  const minorRadius = 2.8 * scale;
-  const left: FluidCursorTrailEdgePoint[] = [];
-  const right: FluidCursorTrailEdgePoint[] = [];
-  const rainbowPoints: FluidCursorRainbowPoint[] | null = trailColor === 'rainbow' ? [] : null;
+  const widthScale = trailColor === 'glass' ? scale * 1.8 : scale;
+  const majorRadius = 3.9 * widthScale;
+  const minorRadius = 2.8 * widthScale;
+  const left = trailLeft;
+  const right = trailRight;
+  const rainbowPoints = trailColor === 'rainbow' ? trailCenters : null;
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
   let tangentX = -Math.cos(points[0].angle);
   let tangentY = -Math.sin(points[0].angle);
   let distanceFromHead = 0;
@@ -437,8 +715,8 @@ function drawFluidCursorTrail(c: CanvasRenderingContext2D, scale: number): void 
     const endAngleDelta = getTrailAngleDelta(control.angle, next.angle) / 2;
     const startPressure = index === 0 ? control.pressure : (previous.pressure + control.pressure) / 2;
     const endPressure = (control.pressure + next.pressure) / 2;
-    for (let step = index === 0 ? 0 : 1; step <= 4; step += 1) {
-      const t = step / 4;
+    for (let step = index === 0 ? 0 : 1; step <= trailSteps; step += 1) {
+      const t = step / trailSteps;
       const inverse = 1 - t;
       const x = inverse * inverse * startX + 2 * inverse * t * control.x + t * t * endX;
       const y = inverse * inverse * startY + 2 * inverse * t * control.y + t * t * endY;
@@ -472,14 +750,28 @@ function drawFluidCursorTrail(c: CanvasRenderingContext2D, scale: number): void 
       const minorOffset = minorRadius * minorRadius * minorNormal / radius * taper;
       const offsetX = cosine * majorOffset - sine * minorOffset;
       const offsetY = sine * majorOffset + cosine * minorOffset;
-      left.push({ x: x + offsetX, y: y + offsetY });
-      right.push({ x: x - offsetX, y: y - offsetY });
-      rainbowPoints?.push({ x, y, distance: distanceFromHead });
+      const sample = index * trailSteps + step;
+      left[sample].x = x + offsetX;
+      left[sample].y = y + offsetY;
+      right[sample].x = x - offsetX;
+      right[sample].y = y - offsetY;
+      minX = Math.min(minX, x);
+      minY = Math.min(minY, y);
+      maxX = Math.max(maxX, x);
+      maxY = Math.max(maxY, y);
+      if (rainbowPoints) {
+        rainbowPoints[sample].x = x;
+        rainbowPoints[sample].y = y;
+        rainbowPoints[sample].distance = distanceFromHead;
+      }
     }
   }
+  const padding = trailColor === 'neon' ? 48 : 10;
+  markArea(minX - padding, minY - padding, maxX + padding, maxY + padding);
   c.fillStyle = cachedDisplayColor;
   traceFluidCursorTrail(c, left, right);
-  if (rainbowPoints) drawRainbowTrail(c, rainbowPoints, scale);
+  if (rainbowPoints) drawRainbowTrail(c, rainbowPoints, scale, minX, minY, maxX, maxY);
+  else if (trailColor === 'glass') drawGlassTrail(c, scale, minX, minY, maxX, maxY);
   else if (trailColor === 'gilded') drawGildedTrail(c);
   else if (trailColor === 'neon') drawNeonTrail(c, left, right, scale);
   else c.fill();
@@ -589,12 +881,14 @@ function updateWaterRefraction(wave: FluidCursorWave, frame: number, map: WaveDi
   const apply = (): void => {
     if (!waveOn || !refraction.isCurrent() || !refraction.element.isConnected || !refraction.filter.isConnected || refraction.frame !== frame) return;
     refraction.image.setAttribute('href', map.url);
+    if (!refraction.displacements) return;
     const displacementScale = 6 * scale * strength;
     const spread = waveDispersion;
     const dispersionFactors = [1 - spread, 1, 1 + spread];
     refraction.displacements.forEach((displacement, index) => {
       displacement.setAttribute('scale', (displacementScale * dispersionFactors[index]).toFixed(2));
     });
+    refraction.displacements = null;
   };
   if (map.loaded) {
     apply();
@@ -641,17 +935,34 @@ function releaseWaterWaves(): void {
   waveContext = null;
   wavePixels = null;
   waveGeometry = [];
+  waveRings = [];
   waveColorSource = '';
   waveColorValues = null;
 }
-function getWaterWaveSlope(radius: number, progress: number): number {
+function updateWaveRings(progress: number, waveStrength: number, needsMap: boolean): void {
   const age = progress * waveDuration;
   const strength = Math.sin(Math.min(1, age / 0.08) * Math.PI / 2) * (1 - progress) ** 1.1;
   const front = 3 + progress * 33;
-  const distance = radius - front;
-  const envelope = Math.exp(-distance * distance / 90);
-  const phase = distance * 0.52;
-  return (0.52 * Math.cos(phase) - distance / 45 * Math.sin(phase)) * envelope * strength * 1.7;
+  for (const ring of waveRings) {
+    const radius = ring.radius;
+    const distance = radius - front;
+    const envelope = Math.exp(-distance * distance / 90);
+    const phase = distance * 0.52;
+    const slope = (0.52 * Math.cos(phase) - distance / 45 * Math.sin(phase)) * envelope * strength * 1.7;
+    const waveSlope = slope * waveStrength;
+    ring.slope = slope;
+    ring.normal = 1 / Math.sqrt(1 + waveSlope * waveSlope);
+    if (needsMap) ring.mapNormal = 1 / Math.sqrt(1 + slope * slope);
+  }
+}
+function getWaveHighlight(specular: number): number {
+  const square = specular * specular;
+  const fourth = square * square;
+  const eighth = fourth * fourth;
+  return Math.max(0, eighth * eighth * eighth - waveReflectionBase);
+}
+function getWaveAlpha(light: number, shadowStrength: number, edge: number, colorAlpha: number): number {
+  return Math.min(0.32, Math.abs(light) * (light > 0 ? 1 : shadowStrength)) * edge * colorAlpha;
 }
 function drawWaterWave(c: CanvasRenderingContext2D, wave: FluidCursorWave, age: number, colors: readonly [string, string]): void {
   if (!waveSurface) {
@@ -661,7 +972,7 @@ function drawWaterWave(c: CanvasRenderingContext2D, wave: FluidCursorWave, age: 
     waveContext = waveSurface.getContext('2d');
     if (!waveContext) return;
     wavePixels = waveContext.createImageData(waveSurface.width, waveSurface.height);
-    waveGeometry = [];
+    const rings = new Map<number, WaveRing>();
     for (let y = 0; y < waveSurface.height; y += 1) {
       for (let x = 0; x < waveSurface.width; x += 1) {
         const dx = x + 0.5 - waveRadius;
@@ -669,9 +980,15 @@ function drawWaterWave(c: CanvasRenderingContext2D, wave: FluidCursorWave, age: 
         const radius = Math.hypot(dx, dy);
         if (radius >= waveRadius) continue;
         const edge = Math.min(1, (waveRadius - radius) / 5);
+        let ring = rings.get(radius);
+        if (!ring) {
+          ring = { radius, slope: 0, normal: 1, mapNormal: 1 };
+          rings.set(radius, ring);
+          waveRings.push(ring);
+        }
         waveGeometry.push({
           offset: (y * waveSurface.width + x) * 4,
-          radius,
+          ring,
           x: dx / radius,
           y: dy / radius,
           edge: edge * edge * (3 - 2 * edge),
@@ -710,27 +1027,35 @@ function drawWaterWave(c: CanvasRenderingContext2D, wave: FluidCursorWave, age: 
   const progress = Math.min(1, age / waveDuration);
   const shadowStrength = 0.45 + (getThemeMode() === 'light' ? Math.max(0, 1.5 - wave.strength) * 0.4 : 0);
   const pixels = wavePixels.data;
-  pixels.fill(0);
+  updateWaveRings(progress, wave.strength, needsMap);
   for (const point of waveGeometry) {
-    const slope = getWaterWaveSlope(point.radius, progress);
+    const slope = point.ring.slope;
     if (needsMap && waveMapPixels) {
-      const normalScale = 1 / Math.sqrt(1 + slope * slope);
+      const normalScale = point.ring.mapNormal;
       waveMapPixels.data[point.offset] = 128 - slope * point.x * normalScale * point.edge * 127;
       waveMapPixels.data[point.offset + 1] = 128 - slope * point.y * normalScale * point.edge * 127;
     }
     const waveSlope = slope * wave.strength;
-    const normalScale = 1 / Math.sqrt(1 + waveSlope * waveSlope);
+    const normalScale = point.ring.normal;
     const nx = -waveSlope * point.x * normalScale;
     const ny = -waveSlope * point.y * normalScale;
     const nz = normalScale;
     const diffuse = nx * -0.45 + ny * -0.6 + nz * 0.66 - 0.66;
-    const reflection = Math.max(0, (Math.max(0, nx * -0.24 + ny * -0.32 + nz * 0.9165)) ** 24 - 0.9165 ** 24);
-    const light = diffuse * 0.65 + reflection * 0.18;
-    const colorOffset = light > 0 ? 0 : 4;
+    const specular = nx * -0.24 + ny * -0.32 + nz * waveSpecularBase;
+    const hasHighlight = specular > waveSpecularBase;
+    const reflection = hasHighlight ? getWaveHighlight(specular) : 0;
+    let light = diffuse * 0.65 + reflection * 0.18;
+    let colorOffset = light > 0 ? 0 : 4;
+    let alpha = getWaveAlpha(light, shadowStrength, point.edge, waveColorValues[colorOffset + 3]);
+    if (hasHighlight && (Math.abs(light) < 1e-10 || Math.abs(alpha - Math.floor(alpha) - 0.5) < 1e-9)) {
+      light = diffuse * 0.65 + Math.max(0, specular ** 24 - waveReflectionBase) * 0.18;
+      colorOffset = light > 0 ? 0 : 4;
+      alpha = getWaveAlpha(light, shadowStrength, point.edge, waveColorValues[colorOffset + 3]);
+    }
     pixels[point.offset] = waveColorValues[colorOffset];
     pixels[point.offset + 1] = waveColorValues[colorOffset + 1];
     pixels[point.offset + 2] = waveColorValues[colorOffset + 2];
-    pixels[point.offset + 3] = Math.round(Math.min(0.32, Math.abs(light) * (light > 0 ? 1 : shadowStrength)) * point.edge * waveColorValues[colorOffset + 3]);
+    pixels[point.offset + 3] = Math.round(alpha);
   }
   waveContext.putImageData(wavePixels, 0, 0);
   c.save();
@@ -776,6 +1101,17 @@ function startFluidCursor(): void {
   isShrinking = false;
   shrinkStartTime = 0;
   waves = [];
+  const dirtyAreas: number[] = [];
+  function markArea(left: number, top: number, right: number, bottom: number): void {
+    dirtyAreas.push(left, top, right - left, bottom - top);
+  }
+  function clearAreas(): void {
+    if (!ctx) return;
+    for (let i = 0; i < dirtyAreas.length; i += 4) {
+      ctx.clearRect(dirtyAreas[i], dirtyAreas[i + 1], dirtyAreas[i + 2], dirtyAreas[i + 3]);
+    }
+    dirtyAreas.length = 0;
+  }
   function resize(): void {
     if (!isActive() || !canvas) return;
     const width = window.innerWidth;
@@ -784,6 +1120,7 @@ function startFluidCursor(): void {
     const maxCanvasPixels = 12_000_000;
     const maxScale = Math.max(1, Math.sqrt(maxCanvasPixels / (width * height)));
     const renderScale = Math.min(deviceScale, maxScale);
+    dirtyAreas.length = 0;
     canvas.width = Math.round(width * renderScale);
     canvas.height = Math.round(height * renderScale);
     canvas.style.width = `${width}px`;
@@ -806,21 +1143,32 @@ function startFluidCursor(): void {
     const now = performance.now();
     return Number.isFinite(e.timeStamp) && e.timeStamp >= 0 && e.timeStamp <= now ? e.timeStamp : now;
   }
+  // Extend one deadline during motion instead of allocating a timer per mouse event.
+  let hideTime = 0;
+  function checkHideCursor(): void {
+    if (!isActive()) return;
+    hideCursorTimeout = null;
+    if (isFirstMouseMove || points.length === 0) {
+      isShrinking = false;
+      return;
+    }
+    const remaining = hideTime - performance.now();
+    if (remaining > 0) {
+      hideCursorTimeout = window.setTimeout(checkHideCursor, Math.ceil(remaining));
+      return;
+    }
+    isShrinking = true;
+    shrinkStartTime = hideTime;
+    resumeAnimation();
+  }
   function scheduleHideCursor(startTime = performance.now()): void {
-    clearHideCursorTimeout();
     if (isFirstMouseMove || points.length === 0) return;
-    const hideTime = startTime + 200;
-    hideCursorTimeout = window.setTimeout(() => {
-      if (!isActive()) return;
-      hideCursorTimeout = null;
-      if (isFirstMouseMove || points.length === 0) {
-        isShrinking = false;
-        return;
-      }
-      isShrinking = true;
-      shrinkStartTime = hideTime;
-      resumeAnimation();
-    }, Math.max(0, hideTime - performance.now()));
+    const next = startTime + 200;
+    if (next < hideTime) clearHideCursorTimeout();
+    hideTime = next;
+    if (hideCursorTimeout === null) {
+      hideCursorTimeout = window.setTimeout(checkHideCursor, Math.max(0, Math.ceil(hideTime - performance.now())));
+    }
   }
   mouseMoveHandler = (e: MouseEvent) => {
     if (!isActive()) return;
@@ -934,7 +1282,7 @@ function startFluidCursor(): void {
       }
       updateDisplayColor();
     }
-    c.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    clearAreas();
     let trailScale = 1;
     if (trailOn) {
       if (!isFirstMouseMove) {
@@ -961,6 +1309,8 @@ function startFluidCursor(): void {
           removeWaterWave(wave);
           return false;
         }
+        const radius = waveRadius * wave.scale + 2;
+        markArea(wave.x - radius, wave.y - radius, wave.x + radius, wave.y + radius);
         drawWaterWave(c, wave, age, colors);
         return true;
       });
@@ -968,7 +1318,7 @@ function startFluidCursor(): void {
         scheduleHideCursor();
       }
     }
-    if (trailOn) drawFluidCursorTrail(c, trailScale);
+    if (trailOn) drawFluidCursorTrail(c, trailScale, markArea);
     let trailMoving = false;
     if (trailOn && !isFirstMouseMove) {
       for (let i = 0; i < points.length; i++) {
@@ -1016,7 +1366,8 @@ function startFluidCursor(): void {
       }
       attachedWave = waveOn;
     }
-    ctx?.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    if (ctx && trailOn && trailColor === 'rainbow') prepareRainbowColors(ctx, refreshBaseColor());
+    clearAreas();
     resumeAnimation();
   };
   syncFluidCursorOptions();
@@ -1061,6 +1412,7 @@ function stopFluidCursor(): void {
   lastTime = 0;
   lastColorFetchTime = 0;
   cachedBaseColor = '';
+  releaseGlassTrail();
   releaseGildedTrail();
   releaseRainbowTrail();
   releaseWaterWaves();
@@ -1096,6 +1448,7 @@ function applyFluidCursorOptions(nextTrailOn: boolean, nextWaveOn: boolean, next
   trailOn = nextTrailOn;
   waveOn = nextWaveOn;
   trailColor = nextTrailColor;
+  if (!trailOn || trailColor !== 'glass') releaseGlassTrail();
   if (!trailOn || trailColor !== 'gilded') releaseGildedTrail();
   if (!trailOn || trailColor !== 'rainbow') releaseRainbowTrail();
   if (!neoFeatureActive) return;
@@ -1107,7 +1460,7 @@ function applyFluidCursorOptions(nextTrailOn: boolean, nextWaveOn: boolean, next
   else if (canvas) syncFluidCursorOptions?.();
   else startFluidCursor();
 }
-function buildFluidCursorSettingsHTML(i18n: Record<string, string>): string {
+function buildSettingsHTML(i18n: Record<string, string>): string {
   return `<div class="b3-dialog__content">
     <div class="config__tab-container">
       <div class="config-group">
@@ -1127,11 +1480,9 @@ function buildFluidCursorSettingsHTML(i18n: Record<string, string>): string {
             </div>
             <span class="fn__space"></span>
             <select class="b3-select fn__flex-center fn__size200" id="neo-fluidcursor-trail-color">
-              <option value="aurora">${i18n.fluidCursorTrailColorAurora}</option>
-              <option value="ink">${i18n.fluidCursorTrailColorInk}</option>
-              <option value="rainbow">${i18n.fluidCursorTrailColorRainbow}</option>
-              <option value="neon">${i18n.fluidCursorTrailColorNeon}</option>
-              <option value="gilded">${i18n.fluidCursorTrailColorGilded}</option>
+              ${trailColorOptions.map(value =>
+                `<option value="${value}">${i18n[`fluidCursorTrailColor${value.charAt(0).toUpperCase() + value.slice(1)}`]}</option>`
+              ).join('')}
             </select>
           </label>
           <label class="fn__flex b3-label config-item">
@@ -1158,49 +1509,59 @@ export async function showFluidCursorSettings(): Promise<void> {
   const isCurrent = createNeoLifecycleGuard();
   await loadConfig();
   if (!isCurrent()) return;
-  const config = getConfig();
-  const initialTrailOn = config['fluidcursor-trail'] !== false;
-  const initialWaveOn = config['fluidcursor-wave'] !== false;
-  const initialTrailColor = normalizeFluidCursorTrailColor(config['fluidcursor-trail-color']);
+  const initialConfig = readConfig(getConfig());
   const dialog = new Dialog({
-    title: plugin.i18n.fluidCursorSettings,
-    content: buildFluidCursorSettingsHTML(plugin.i18n),
+    title: buildSettingsTitle(plugin.i18n.fluidCursorSettings, plugin.i18n.settingsResetDefault, 'neo-fluidcursor-reset-default'),
+    content: buildSettingsHTML(plugin.i18n),
   });
   dialog.element.classList.add('neo-settings-dialog');
-  const trailCheckbox = dialog.element.querySelector('#neo-fluidcursor-trail') as HTMLInputElement;
-  const waveCheckbox = dialog.element.querySelector('#neo-fluidcursor-wave') as HTMLInputElement;
-  const trailColorSelect = dialog.element.querySelector('#neo-fluidcursor-trail-color') as HTMLSelectElement;
-  if (trailCheckbox) trailCheckbox.checked = initialTrailOn;
-  if (waveCheckbox) waveCheckbox.checked = initialWaveOn;
-  if (trailColorSelect) trailColorSelect.value = initialTrailColor;
-  const updateTrailColorVisibility = (): void => {
-    trailColorSelect?.closest('.config-item')?.classList.toggle('fn__none', !trailCheckbox?.checked);
+  const trailSwitch = dialog.element.querySelector<HTMLInputElement>('#neo-fluidcursor-trail')!;
+  const trailColorSelect = dialog.element.querySelector<HTMLSelectElement>('#neo-fluidcursor-trail-color')!;
+  const waveSwitch = dialog.element.querySelector<HTMLInputElement>('#neo-fluidcursor-wave')!;
+  const resetButton = dialog.element.querySelector<HTMLButtonElement>('#neo-fluidcursor-reset-default')!;
+  const cancelButton = dialog.element.querySelector<HTMLButtonElement>('#neo-fluidcursor-cancel')!;
+  const confirmButton = dialog.element.querySelector<HTMLButtonElement>('#neo-fluidcursor-confirm')!;
+  const colorItem = trailColorSelect.closest('.config-item');
+  const updateVisibility = (): void => {
+    colorItem?.classList.toggle('fn__none', !trailSwitch.checked);
   };
-  trailCheckbox?.addEventListener('change', updateTrailColorVisibility);
-  updateTrailColorVisibility();
-  dialog.element.querySelector('#neo-fluidcursor-cancel')?.addEventListener('click', () => dialog.destroy());
-  dialog.element.querySelector('#neo-fluidcursor-confirm')?.addEventListener('click', () => {
+  trailSwitch.addEventListener('change', updateVisibility);
+  function setFormValues(config: ModuleConfig): void {
+    trailSwitch.checked = config['fluidcursor-trail'];
+    trailColorSelect.value = config['fluidcursor-trail-color'];
+    waveSwitch.checked = config['fluidcursor-wave'];
+    updateVisibility();
+  }
+  function getFormValues(): ModuleConfig {
+    return readConfig({
+      'fluidcursor-trail': trailSwitch.checked,
+      'fluidcursor-trail-color': trailColorSelect.value,
+      'fluidcursor-wave': waveSwitch.checked,
+    });
+  }
+  setFormValues(initialConfig);
+  resetButton.addEventListener('click', () => {
+    if (!isCurrent() || !dialog.element.isConnected) return;
+    setFormValues(defaultConfig);
+  });
+  cancelButton.addEventListener('click', () => dialog.destroy());
+  confirmButton.addEventListener('click', () => {
     if (!isCurrent() || !dialog.element.isConnected) {
       dialog.destroy();
       return;
     }
-    if (trailCheckbox && waveCheckbox && trailColorSelect) {
-      const editedTrail = trailCheckbox.checked !== initialTrailOn;
-      const editedWave = waveCheckbox.checked !== initialWaveOn;
-      const nextTrailColor = normalizeFluidCursorTrailColor(trailColorSelect.value);
-      const editedColor = nextTrailColor !== initialTrailColor;
-      if (editedTrail || editedWave || editedColor) {
-        const patch: Partial<Config> = {};
-        if (editedTrail) patch['fluidcursor-trail'] = trailCheckbox.checked;
-        if (editedWave) patch['fluidcursor-wave'] = waveCheckbox.checked;
-        if (editedColor) patch['fluidcursor-trail-color'] = nextTrailColor;
-        applyFluidCursorOptions(
-          editedTrail ? trailCheckbox.checked : trailOn,
-          editedWave ? waveCheckbox.checked : waveOn,
-          editedColor ? nextTrailColor : trailColor
-        );
-        saveConfig(patch);
-      }
+    const nextConfig = getFormValues();
+    const patch: Partial<ModuleConfig> = { ...nextConfig };
+    for (const key of Object.keys(nextConfig) as (keyof ModuleConfig)[]) {
+      if (nextConfig[key] === initialConfig[key]) delete patch[key];
+    }
+    if (Object.keys(patch).length > 0) {
+      saveConfig(patch);
+      applyFluidCursorOptions(
+        patch['fluidcursor-trail'] ?? trailOn,
+        patch['fluidcursor-wave'] ?? waveOn,
+        patch['fluidcursor-trail-color'] ?? trailColor
+      );
     }
     dialog.destroy();
   });
@@ -1212,11 +1573,8 @@ export function initFluidCursor(): Promise<void> | void {
   return loadConfig().then(() => {
     if (!isCurrent()) return;
     const config = getConfig();
-    applyFluidCursorOptions(
-      config['fluidcursor-trail'] !== false,
-      config['fluidcursor-wave'] !== false,
-      normalizeFluidCursorTrailColor(config['fluidcursor-trail-color'])
-    );
+    const values = readConfig(config);
+    applyFluidCursorOptions(values['fluidcursor-trail'], values['fluidcursor-wave'], values['fluidcursor-trail-color']);
     if (!neoFeatureActive && revision === configRevision && config['fluidcursor'] === true) {
       enableFluidCursor();
     }

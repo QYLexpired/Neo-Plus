@@ -1,5 +1,10 @@
 @use "manager" as *;
 @use "../utils" as *;
+@property --_smoothcaret-aurora-hue {
+    syntax: '<number>';
+    inherits: false;
+    initial-value: 0;
+}
 @property --_smoothcaret-rainbow-hue {
     syntax: '<integer>';
     inherits: false;
@@ -58,6 +63,26 @@
             opacity: 0 !important;
             animation: none !important;
             transition: opacity 0.3s;
+        }
+    }
+    body.neo-smoothcaret-style-aurora {
+        #neo-smoothcaret-item {
+            --_smoothcaret-aurora-hue: var(--_smoothcaret-aurora-target, 0);
+            --_smoothcaret-fill: oklch(from var(--b3-theme-accent) l c calc(h + var(--_smoothcaret-aurora-hue)));
+            &:not(.neo-smoothcaret-hidden, .neo-smoothcaret-snap) {
+                transition: translate var(--_smoothcaret-ease), height var(--_smoothcaret-ease), width var(--_smoothcaret-ease), --_smoothcaret-aurora-hue 230ms ease-out;
+            }
+            stop {
+                stop-color: var(--_smoothcaret-fill);
+                &:first-child {
+                    --_smoothcaret-aurora-hue: var(--_smoothcaret-aurora-target, 0);
+                    transition: --_smoothcaret-aurora-hue 380ms ease-out 55ms;
+                    stop-color: oklch(from var(--b3-theme-accent) l c calc(h + var(--_smoothcaret-aurora-hue)));
+                }
+            }
+        }
+        &.neo-smoothcaret-shape-block stop {
+            stop-opacity: 0.2;
         }
     }
     body.neo-smoothcaret-style-neon {

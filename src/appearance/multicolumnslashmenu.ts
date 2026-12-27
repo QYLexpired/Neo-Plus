@@ -1,13 +1,23 @@
 import { isMobile } from '../modules/env';
 import { ensureCss, removeCss } from '../modules/cssloader';
 import { featureCss } from '../modules/csschunks';
-import { saveConfig, loadConfig, getConfig } from '../main/data';
+import { saveConfig, loadConfig, getConfig, type Config } from '../main/data';
 import { getPlugin } from '../main/context';
-import { Dialog } from '../modules/dialog';
+import { buildSettingsTitle, Dialog } from '../modules/dialog';
 import { createNeoLifecycleGuard } from '../main/lifecycle';
 type Direction = 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight';
 const directionKeys: Direction[] = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
-let arrowKeysOn = true;
+const defaultConfig = {
+  'multicolumnslashmenu-arrowkeys': true,
+} satisfies Config;
+type ModuleConfig = Required<Pick<Config, keyof typeof defaultConfig>>;
+function readConfig(config: Partial<Record<keyof ModuleConfig, unknown>>): ModuleConfig {
+  return {
+    'multicolumnslashmenu-arrowkeys': typeof config['multicolumnslashmenu-arrowkeys'] === 'boolean'
+      ? config['multicolumnslashmenu-arrowkeys'] : defaultConfig['multicolumnslashmenu-arrowkeys'],
+  };
+}
+let arrowKeysOn: boolean = defaultConfig['multicolumnslashmenu-arrowkeys'];
 let neoFeatureActive = false;
 let configRevision = 0;
 interface CenterPoint {
@@ -205,7 +215,7 @@ export function initMulticolumnSlashMenu(): Promise<void> | void {
   return loadConfig().then(() => {
     if (!isCurrent()) return;
     const config = getConfig();
-    arrowKeysOn = config['multicolumnslashmenu-arrowkeys'] !== false;
+    arrowKeysOn = readConfig(config)['multicolumnslashmenu-arrowkeys'];
     if (neoFeatureActive) {
       ensureKeydownHandler(arrowKeysOn);
     } else if (revision === configRevision && config['multicolumnslashmenu'] === true) {
@@ -224,7 +234,7 @@ export function onMulticolumnSlashMenuClick(): void {
     saveConfig({ 'multicolumnslashmenu': true });
   }
 }
-function buildMulticolumnSlashMenuSettingsHTML(i18n: Record<string, string>): string {
+function buildSettingsHTML(i18n: Record<string, string>): string {
   return `<div class="b3-dialog__content">
     <div class="config__tab-container">
       <div class="config-group">
@@ -253,28 +263,40 @@ export async function showMulticolumnSlashMenuSettings(): Promise<void> {
   const isCurrent = createNeoLifecycleGuard();
   await loadConfig();
   if (!isCurrent()) return;
-  const config = getConfig();
-  const initialArrowKeysOn = config['multicolumnslashmenu-arrowkeys'] !== false;
+  const initialConfig = readConfig(getConfig());
   const dialog = new Dialog({
-    title: plugin.i18n.multicolumnSlashMenuSettings,
-    content: buildMulticolumnSlashMenuSettingsHTML(plugin.i18n),
+    title: buildSettingsTitle(plugin.i18n.multicolumnSlashMenuSettings, plugin.i18n.settingsResetDefault, 'neo-multicolumnslashmenu-reset-default'),
+    content: buildSettingsHTML(plugin.i18n),
   });
   dialog.element.classList.add('neo-settings-dialog');
-  const arrowKeysCheckbox = dialog.element.querySelector('#neo-multicolumnslashmenu-arrowkeys') as HTMLInputElement;
-  if (arrowKeysCheckbox) arrowKeysCheckbox.checked = initialArrowKeysOn;
-  dialog.element.querySelector('#neo-multicolumnslashmenu-cancel')?.addEventListener('click', () => dialog.destroy());
-  dialog.element.querySelector('#neo-multicolumnslashmenu-confirm')?.addEventListener('click', () => {
+  const arrowKeysSwitch = dialog.element.querySelector<HTMLInputElement>('#neo-multicolumnslashmenu-arrowkeys')!;
+  const resetButton = dialog.element.querySelector<HTMLButtonElement>('#neo-multicolumnslashmenu-reset-default')!;
+  const cancelButton = dialog.element.querySelector<HTMLButtonElement>('#neo-multicolumnslashmenu-cancel')!;
+  const confirmButton = dialog.element.querySelector<HTMLButtonElement>('#neo-multicolumnslashmenu-confirm')!;
+  function setFormValues(config: ModuleConfig): void {
+    arrowKeysSwitch.checked = config['multicolumnslashmenu-arrowkeys'];
+  }
+  function getFormValues(): ModuleConfig {
+    return readConfig({
+      'multicolumnslashmenu-arrowkeys': arrowKeysSwitch.checked,
+    });
+  }
+  setFormValues(initialConfig);
+  resetButton.addEventListener('click', () => {
+    if (!isCurrent() || !dialog.element.isConnected) return;
+    setFormValues(defaultConfig);
+  });
+  cancelButton.addEventListener('click', () => dialog.destroy());
+  confirmButton.addEventListener('click', () => {
     if (!isCurrent() || !dialog.element.isConnected) {
       dialog.destroy();
       return;
     }
-    if (arrowKeysCheckbox) {
-      const newValue = arrowKeysCheckbox.checked;
-      if (newValue !== initialArrowKeysOn) {
-        arrowKeysOn = newValue;
-        saveConfig({ 'multicolumnslashmenu-arrowkeys': newValue });
-        if (neoFeatureActive) ensureKeydownHandler(arrowKeysOn);
-      }
+    const nextConfig = getFormValues();
+    if (nextConfig['multicolumnslashmenu-arrowkeys'] !== initialConfig['multicolumnslashmenu-arrowkeys']) {
+      saveConfig(nextConfig);
+      arrowKeysOn = nextConfig['multicolumnslashmenu-arrowkeys'];
+      if (neoFeatureActive) ensureKeydownHandler(arrowKeysOn);
     }
     dialog.destroy();
   });

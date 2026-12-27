@@ -1,4 +1,4 @@
-import { Dialog } from '../modules/dialog';
+import { buildSettingsTitle, Dialog } from '../modules/dialog';
 import { getPlugin } from '../main/context';
 import { createNeoLifecycleGuard } from '../main/lifecycle';
 import {
@@ -34,7 +34,7 @@ function normalizeSettingValue(
   if (typeof value === 'string' && setting.options.some(option => option.value === value)) return value;
   return setting.defaultValue;
 }
-function getTextureSettingValues(texture: PresetTextureDefinition): PresetTextureSettings {
+function readConfig(texture: PresetTextureDefinition): PresetTextureSettings {
   const storedValues = presetTextureSettings[texture.key] || {};
   const values: PresetTextureSettings = {};
   for (const setting of texture.settings) {
@@ -69,7 +69,7 @@ export function clearAppliedPresetTextureSettings(): void {
 }
 export function applyPresetTextureSettings(texture: PresetTextureDefinition): void {
   clearAppliedPresetTextureSettings();
-  const values = getTextureSettingValues(texture);
+  const values = readConfig(texture);
   for (const setting of texture.settings) {
     const value = values[setting.key];
     for (const binding of setting.css || []) {
@@ -81,24 +81,9 @@ export function applyPresetTextureSettings(texture: PresetTextureDefinition): vo
 function getInputId(texture: PresetTextureDefinition, setting: TextureSettingDefinition): string {
   return `neo-preset-texture-${texture.key}-${setting.key}`;
 }
-function writeSettingInputValue(
-  dialogElement: HTMLElement,
-  texture: PresetTextureDefinition,
-  setting: TextureSettingDefinition,
-  value: PresetTextureSettingValue,
-): void {
-  const inputId = getInputId(texture, setting);
-  const input = dialogElement.querySelector(`#${inputId}`) as HTMLInputElement | HTMLSelectElement | null;
-  if (!input) return;
-  input.value = String(value);
-  if (setting.type === 'range') {
-    dialogElement.querySelector(`#${inputId}-tooltip`)?.setAttribute('aria-label', `${value}${setting.unit}`);
-  }
-}
 function buildSettingHTML(
   texture: PresetTextureDefinition,
   setting: TextureSettingDefinition,
-  value: PresetTextureSettingValue,
   i18n: Record<string, string>,
 ): string {
   const inputId = getInputId(texture, setting);
@@ -109,8 +94,8 @@ function buildSettingHTML(
       .join('');
     control = `<select class="b3-select fn__flex-center fn__size200" id="${inputId}">${options}</select>`;
   } else {
-    control = `<div class="b3-tooltips b3-tooltips__n fn__flex-center" id="${inputId}-tooltip" aria-label="${value}${setting.unit}">
-      <input class="b3-slider fn__size200" id="${inputId}" min="${setting.min}" max="${setting.max}" step="${setting.step}" type="range" value="${value}">
+    control = `<div class="b3-tooltips b3-tooltips__n fn__flex-center" id="${inputId}-tooltip">
+      <input class="b3-slider fn__size200" id="${inputId}" min="${setting.min}" max="${setting.max}" step="${setting.step}" type="range">
     </div>`;
   }
   return `<label class="fn__flex b3-label config-item">
@@ -124,11 +109,10 @@ function buildSettingHTML(
 }
 function buildSettingsHTML(
   texture: PresetTextureDefinition,
-  values: PresetTextureSettings,
   i18n: Record<string, string>,
 ): string {
   const settingsHTML = texture.settings
-    .map(setting => buildSettingHTML(texture, setting, values[setting.key], i18n))
+    .map(setting => buildSettingHTML(texture, setting, i18n))
     .join('');
   return `<div class="b3-dialog__content">
     <div class="config__tab-container">
@@ -156,53 +140,63 @@ export async function showPresetTextureSettings(
   await loadConfig();
   if (!isCurrent()) return;
   loadPresetTextureSettings(getConfig());
-  const values = getTextureSettingValues(texture);
+  const initialConfig = readConfig(texture);
+  const defaultConfig = Object.fromEntries(texture.settings.map(setting => [setting.key, setting.defaultValue]));
   const dialog = new Dialog({
-    title: `<div class="fn__flex">
-      <div class="fn__ellipsis" style="white-space: nowrap">${plugin.i18n.presetTextureSettings} · ${textureLabel}</div>
-      <div class="fn__space"></div>
-      <button class="b3-button b3-button--small fn__flex-center" id="neo-preset-texture-reset-default">${plugin.i18n.presetTextureResetDefault}</button>
-    </div>`,
-    content: buildSettingsHTML(texture, values, plugin.i18n),
+    title: buildSettingsTitle(`${plugin.i18n.presetTextureSettings} · ${textureLabel}`, plugin.i18n.settingsResetDefault, 'neo-preset-texture-reset-default'),
+    content: buildSettingsHTML(texture, plugin.i18n),
   });
   dialog.element.classList.add('neo-settings-dialog');
-  for (const setting of texture.settings) {
-    const inputId = getInputId(texture, setting);
-    const input = dialog.element.querySelector(`#${inputId}`) as HTMLInputElement | HTMLSelectElement | null;
-    if (!input) continue;
-    writeSettingInputValue(dialog.element, texture, setting, values[setting.key]);
-    if (setting.type === 'range') {
-      const tooltip = dialog.element.querySelector(`#${inputId}-tooltip`) as HTMLElement | null;
-      input.addEventListener('input', () => {
-        tooltip?.setAttribute('aria-label', `${input.value}${setting.unit}`);
-      });
+  const resetButton = dialog.element.querySelector<HTMLButtonElement>('#neo-preset-texture-reset-default')!;
+  const cancelButton = dialog.element.querySelector<HTMLButtonElement>('#neo-preset-texture-cancel')!;
+  const confirmButton = dialog.element.querySelector<HTMLButtonElement>('#neo-preset-texture-confirm')!;
+  const controls = texture.settings.map(setting => {
+    const id = getInputId(texture, setting);
+    const input = dialog.element.querySelector<HTMLInputElement | HTMLSelectElement>(`#${id}`)!;
+    const tooltip = dialog.element.querySelector<HTMLElement>(`#${id}-tooltip`);
+    const updateTooltip = (): void => {
+      if (setting.type === 'range') tooltip?.setAttribute('aria-label', input.value + setting.unit);
+    };
+    if (tooltip) input.addEventListener('input', updateTooltip);
+    return { setting, input, updateTooltip };
+  });
+  function setFormValues(config: PresetTextureSettings): void {
+    for (const { setting, input, updateTooltip } of controls) {
+      input.value = String(config[setting.key]);
+      updateTooltip();
     }
   }
-  dialog.element.querySelector('#neo-preset-texture-reset-default')?.addEventListener('click', () => {
-    for (const setting of texture.settings) {
-      writeSettingInputValue(dialog.element, texture, setting, setting.defaultValue);
+  function getFormValues(): PresetTextureSettings {
+    const values: PresetTextureSettings = {};
+    for (const { setting, input } of controls) {
+      values[setting.key] = normalizeSettingValue(setting, input.value);
     }
+    return values;
+  }
+  setFormValues(initialConfig);
+  resetButton.addEventListener('click', () => {
+    if (!isCurrent() || !dialog.element.isConnected) return;
+    setFormValues(defaultConfig);
   });
-  dialog.element.querySelector('#neo-preset-texture-cancel')?.addEventListener('click', () => dialog.destroy());
-  dialog.element.querySelector('#neo-preset-texture-confirm')?.addEventListener('click', () => {
+  cancelButton.addEventListener('click', () => dialog.destroy());
+  confirmButton.addEventListener('click', () => {
     if (!isCurrent() || !dialog.element.isConnected) {
       dialog.destroy();
       return;
     }
-    const nextValues: PresetTextureSettings = {};
-    for (const setting of texture.settings) {
-      const input = dialog.element.querySelector(`#${getInputId(texture, setting)}`) as HTMLInputElement | HTMLSelectElement | null;
-      const value = normalizeSettingValue(setting, input?.value);
-      if (value !== values[setting.key]) nextValues[setting.key] = value;
+    const nextConfig = getFormValues();
+    const patch: PresetTextureSettings = {};
+    for (const [key, value] of Object.entries(nextConfig)) {
+      if (value !== initialConfig[key]) patch[key] = value;
     }
-    if (Object.keys(nextValues).length === 0) {
+    if (Object.keys(patch).length === 0) {
       dialog.destroy();
       return;
     }
     loadPresetTextureSettings(getConfig());
     presetTextureSettings = {
       ...presetTextureSettings,
-      [texture.key]: { ...presetTextureSettings[texture.key], ...nextValues },
+      [texture.key]: { ...presetTextureSettings[texture.key], ...patch },
     };
     saveConfig({
       'texture-settings': Object.fromEntries(

@@ -1,5 +1,5 @@
 import { showMessage } from 'siyuan';
-import { Dialog, createDialogScopeGuard } from '../modules/dialog';
+import { buildSettingsTitle, Dialog, createDialogScopeGuard } from '../modules/dialog';
 import { openSearchableMenu, showNamedMessage } from '../modules/searchablemenu';
 import { getPlugin } from '../main/context';
 import { getConfig, loadConfig, saveConfigIfUnchanged, type ConfigSaveResult, type Config, type CoreColorKey, type CoreColors, type FreePreset } from '../main/data';
@@ -66,7 +66,7 @@ function getCurrentPresetName(config: Config, mode: ThemeMode): string {
   const selected = config[`free-preset-current-${mode}`] ?? '';
   return Object.prototype.hasOwnProperty.call(presets, selected) ? selected : '';
 }
-function getCurrentFreeColors(config: Config, mode: ThemeMode): Required<CoreColors> | null {
+function readConfig(config: Config, mode: ThemeMode): Required<CoreColors> | null {
   const colors = getFreePresetColors(config, mode, getCurrentPresetName(config, mode));
   if (colors) return colors;
   return tryReadPresetColors('default', mode);
@@ -128,7 +128,7 @@ export function applyCoreColors(colors: Required<CoreColors>): void {
 }
 export function initFree(config: Config): void {
   const mode = getThemeMode();
-  const colors = getCurrentFreeColors(config, mode);
+  const colors = readConfig(config, mode);
   if (!colors) return;
   freeColorsReady = true;
   applyCoreColors(colors);
@@ -160,7 +160,7 @@ export function destroyFree(): void {
   clearCoreColors();
   clearFreePresetCss();
 }
-function buildSettingsHTML(i18n: Record<string, string>, colors: Required<CoreColors>, mode: ThemeMode): string {
+function buildSettingsHTML(i18n: Record<string, string>, mode: ThemeMode): string {
   return `<div class="b3-dialog__content">
     <div class="config__tab-container">
       <div class="config-group">
@@ -179,21 +179,18 @@ function buildSettingsHTML(i18n: Record<string, string>, colors: Required<CoreCo
       <div class="config-group">
         <div class="config-title">${i18n.freeColorGroupTitle}</div>
         <div class="config-items">
-          ${freeColorFields.map(([key, label, , tip]) => {
-            const color = colors[key];
-            return `<div class="fn__flex b3-label config-item">
+          ${freeColorFields.map(([key, label, , tip]) => `<div class="fn__flex b3-label config-item">
               <div class="fn__flex-1 config-item__main">
                 <div class="config-name">${i18n[label]}</div>
                 <div class="b3-label__text">${i18n[tip]}</div>
               </div>
               <span class="fn__space"></span>
               <div class="fn__flex fn__flex-center">
-                <input id="neo-free-${key}" class="b3-text-field fn__flex-center" type="color" value="${color}" aria-label="${i18n[label]}">
+                <input id="neo-free-${key}" class="b3-text-field fn__flex-center" type="color" aria-label="${i18n[label]}">
                 <span class="fn__space"></span>
-                <input id="neo-free-${key}-value" class="b3-text-field fn__flex-center" type="text" value="${color}" placeholder="#RRGGBB" size="8" spellcheck="false" aria-label="${i18n[label]}">
+                <input id="neo-free-${key}-value" class="b3-text-field fn__flex-center" type="text" placeholder="#RRGGBB" size="8" spellcheck="false" aria-label="${i18n[label]}">
               </div>
-            </div>`;
-          }).join('')}
+            </div>`).join('')}
         </div>
       </div>
       <div class="config-group">
@@ -394,21 +391,20 @@ export async function showFreeSettings(): Promise<void> {
   const currentKey = mode === 'dark' ? 'free-preset-current-dark' : 'free-preset-current-light';
   const { i18n } = plugin;
   let presets = config[presetsKey] ?? {};
-  let selected = config[currentKey] ?? '';
-  if (!Object.prototype.hasOwnProperty.call(presets, selected)) selected = '';
-  const initialColors = getCurrentFreeColors(config, mode);
+  let selected = getCurrentPresetName(config, mode);
+  const initialColors = readConfig(config, mode);
   if (!initialColors) return;
-  let savedColors = initialColors;
-  const colors = { ...savedColors };
-  let savedCss = getFreePresetCss(config, mode, selected);
-  let cssDraft = savedCss;
+  let initialConfig = initialColors;
+  const colors = { ...initialConfig };
+  let initialCss = getFreePresetCss(config, mode, selected);
+  let cssDraft = initialCss;
   let saving = false;
   let presetMenu: ReturnType<typeof openSearchableMenu> | null = null;
   let referenceDialog: Dialog | null = null;
   let referencePreviewActive = false;
   let closePromptOpen = false;
   function hasUnsavedChanges(): boolean {
-    return cssDraft !== savedCss || freeColorFields.some(([key]) => colors[key].toLowerCase() !== savedColors[key].toLowerCase());
+    return cssDraft !== initialCss || freeColorFields.some(([key]) => colors[key].toLowerCase() !== initialConfig[key].toLowerCase());
   }
   function canPreview(): boolean {
     return isCurrent() && getThemeMode() === mode
@@ -416,12 +412,11 @@ export async function showFreeSettings(): Promise<void> {
   }
   const dialog = new Dialog({
     scope: 'palette',
-    title: `<div class="fn__flex">
-      <div class="fn__ellipsis">${i18n.freePaletteSettings}</div>
-      <span class="fn__space"></span>
-      <button class="b3-button b3-button--small fn__flex-center" id="neo-free-reference">${i18n.freeReferenceView}</button>
-    </div>`,
-    content: buildSettingsHTML(i18n, colors, mode),
+    title: buildSettingsTitle(i18n.freePaletteSettings, i18n.settingsResetDefault, 'neo-free-reset-default', `
+      <span class="fn__space" style="width:8px"></span>
+      <button type="button" class="b3-button b3-button--small fn__flex-center" id="neo-free-reference">${i18n.freeReferenceView}</button>
+    `),
+    content: buildSettingsHTML(i18n, mode),
     destroyCallback: () => {
       presetMenu?.close();
       referenceDialog?.destroyImmediately();
@@ -429,6 +424,9 @@ export async function showFreeSettings(): Promise<void> {
     },
   });
   dialog.element.classList.add('neo-settings-dialog');
+  const resetButton = dialog.element.querySelector<HTMLButtonElement>('#neo-free-reset-default')!;
+  const cancelButton = dialog.element.querySelector<HTMLButtonElement>('#neo-free-cancel')!;
+  const confirmButton = dialog.element.querySelector<HTMLButtonElement>('#neo-free-confirm')!;
   const presetButton = dialog.element.querySelector<HTMLButtonElement>('#neo-free-preset-select')!;
   const updateButton = dialog.element.querySelector<HTMLButtonElement>('#neo-free-update-preset')!;
   const cssInput = dialog.element.querySelector<HTMLTextAreaElement>('#neo-free-css-input')!;
@@ -441,7 +439,7 @@ export async function showFreeSettings(): Promise<void> {
   function updateButtonState(): void {
     updateButton.disabled = saving || !selected || !hasUnsavedChanges();
   }
-  function setColors(values: Required<CoreColors>): void {
+  function setFormValues(values: Required<CoreColors>, updatePreview = false): void {
     Object.assign(colors, values);
     for (const [key] of freeColorFields) {
       const input = dialog.element.querySelector<HTMLInputElement>(`#neo-free-${key}`);
@@ -450,13 +448,16 @@ export async function showFreeSettings(): Promise<void> {
       if (valueInput) valueInput.value = colors[key];
     }
     updateButtonState();
-    if (canPreview()) applyCoreColors(colors);
+    if (updatePreview && canPreview()) applyCoreColors(colors);
+  }
+  function getFormValues(): FreePreset {
+    return cssDraft ? { ...colors, css: cssDraft } : { ...colors };
   }
   function updatePresetButton(): void {
     presetButton.value = selected;
     presetButton.textContent = selected || '\u00a0';
-    updateButtonState();
   }
+  setFormValues(initialConfig);
   updatePresetButton();
   async function persist(nextPresets: Record<string, FreePreset>, name: string, preserveDraft = false): Promise<ConfigSaveResult> {
     if (!isCurrent() || !dialog.element.isConnected) {
@@ -483,16 +484,16 @@ export async function showFreeSettings(): Promise<void> {
       config = { ...config, ...patch };
       presets = nextPresets;
       selected = name;
-      const refreshed = getCurrentFreeColors(config, mode);
-      if (refreshed) savedColors = refreshed;
-      savedCss = getFreePresetCss(config, mode, selected);
+      const refreshed = readConfig(config, mode);
+      if (refreshed) initialConfig = refreshed;
+      initialCss = getFreePresetCss(config, mode, selected);
       if (!preserveDraft) {
-        cssDraft = savedCss;
+        cssDraft = initialCss;
         cssInput.value = cssDraft;
-        if (refreshed) setColors(refreshed);
+        if (refreshed) setFormValues(refreshed, true);
       }
       updatePresetButton();
-      if (canPreview()) applyFreePresetCss(savedCss);
+      if (canPreview()) applyFreePresetCss(initialCss);
       return result;
     } catch {
       return false;
@@ -504,6 +505,12 @@ export async function showFreeSettings(): Promise<void> {
       }
     }
   }
+  resetButton.addEventListener('click', () => {
+    if (!isCurrent() || !dialog.element.isConnected) return;
+    if (saving || referenceDialog || closePromptOpen) return;
+    const defaultConfig = tryReadPresetColors('default', mode);
+    if (defaultConfig) setFormValues(defaultConfig, true);
+  });
   dialog.element.querySelector('#neo-free-reference')?.addEventListener('click', () => {
     if (!isCurrent() || !dialog.element.isConnected || saving) return;
     referenceDialog?.destroyImmediately();
@@ -592,7 +599,7 @@ export async function showFreeSettings(): Promise<void> {
         if (discard) originalDestroy();
       });
   };
-  dialog.element.querySelector('#neo-free-cancel')?.addEventListener('click', () => dialog.destroy());
+  cancelButton.addEventListener('click', () => dialog.destroy());
   async function updatePreset(closeDialog = false): Promise<void> {
     if (!isCurrent() || !dialog.element.isConnected) {
       dialog.destroyImmediately();
@@ -604,8 +611,7 @@ export async function showFreeSettings(): Promise<void> {
       return;
     }
     if (!selected) { showMessage(i18n.freePresetNotSelected); return; }
-    const nextPreset: FreePreset = { ...colors };
-    if (cssDraft) nextPreset.css = cssDraft;
+    const nextPreset = getFormValues();
     const result = await persist({ ...presets, [selected]: nextPreset }, selected);
     if (result) {
       if (result === 'saved') showNamedMessage(i18n.freePresetUpdated, selected);
@@ -615,7 +621,7 @@ export async function showFreeSettings(): Promise<void> {
   updateButton.addEventListener('click', () => {
     if (!updateButton.disabled) void updatePreset();
   });
-  dialog.element.querySelector('#neo-free-confirm')?.addEventListener('click', () => {
+  confirmButton.addEventListener('click', () => {
     void updatePreset(true);
   });
   presetButton.addEventListener('click', () => {

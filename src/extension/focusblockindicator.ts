@@ -3,11 +3,10 @@ import { getPlugin } from '../main/context';
 import { getTextColor, hasMeaningfulSelection } from '../modules/getselection';
 import { ensureCss, removeCss } from '../modules/cssloader';
 import { featureCss } from '../modules/csschunks';
-import { Dialog } from '../modules/dialog';
+import { buildSettingsTitle, Dialog } from '../modules/dialog';
 import { createNeoLifecycleGuard } from '../main/lifecycle';
 type FocusBlockEffect = NonNullable<Config['focusblockindicator-effect']>;
-type FocusBlockFilter = 'table' | 'codeblock' | 'iframe' | 'htmlblock' | 'renderblock' | 'mindmap' | 'mathblock' | 'database' | 'widget' | 'videoblock' | 'audioblock' | 'customblock';
-const focusBlockFilters: FocusBlockFilter[] = ['table', 'codeblock', 'iframe', 'htmlblock', 'renderblock', 'mindmap', 'mathblock', 'database', 'widget', 'videoblock', 'audioblock', 'customblock'];
+type FocusBlockFilter = NonNullable<Config['focusblockindicator-disabled']>[number];
 const focusBlockFilterDefinitions: Record<FocusBlockFilter, { label: string; icon: string; defaultEnabled: boolean }> = {
   table: { label: 'Table', icon: 'iconTable', defaultEnabled: false },
   codeblock: { label: 'CodeBlock', icon: 'iconCode', defaultEnabled: false },
@@ -22,16 +21,33 @@ const focusBlockFilterDefinitions: Record<FocusBlockFilter, { label: string; ico
   audioblock: { label: 'AudioBlock', icon: 'iconRecord', defaultEnabled: false },
   customblock: { label: 'CustomBlock', icon: 'iconPlugin', defaultEnabled: false },
 };
-let focusBlockEffect: FocusBlockEffect = 'vertical-line';
-let focusBlockLineColor: 'accent' | 'text' = 'accent';
-let focusBlockDisabled: FocusBlockFilter[] = [];
+const focusBlockFilters = Object.keys(focusBlockFilterDefinitions) as FocusBlockFilter[];
+const effectOptions = ['vertical-line', 'shadow', 'outline', 'background'] as const;
+const lineColorOptions = ['accent', 'text'] as const;
+const defaultConfig = {
+  'focusblockindicator-effect': 'vertical-line',
+  'focusblockindicator-line-color': 'accent',
+  'focusblockindicator-disabled': focusBlockFilters.filter(filter => !focusBlockFilterDefinitions[filter].defaultEnabled),
+} satisfies Config;
+type ModuleConfig = Required<Pick<Config, keyof typeof defaultConfig>>;
+function readConfig(config: Partial<Record<keyof ModuleConfig, unknown>>): ModuleConfig {
+  const disabled = config['focusblockindicator-disabled'];
+  return {
+    'focusblockindicator-effect': effectOptions.find(value => value === config['focusblockindicator-effect'])
+      ?? defaultConfig['focusblockindicator-effect'],
+    'focusblockindicator-line-color': lineColorOptions.find(value => value === config['focusblockindicator-line-color'])
+      ?? defaultConfig['focusblockindicator-line-color'],
+    'focusblockindicator-disabled': Array.isArray(disabled)
+      ? focusBlockFilters.filter(filter => disabled.includes(filter)) : [...defaultConfig['focusblockindicator-disabled']],
+  };
+}
+let focusBlockEffect: FocusBlockEffect = defaultConfig['focusblockindicator-effect'];
+let focusBlockLineColor: 'accent' | 'text' = defaultConfig['focusblockindicator-line-color'];
+let focusBlockDisabled = [...defaultConfig['focusblockindicator-disabled']];
 let updateFrame: number | null = null;
 let neoFeatureActive = false;
 let configRevision = 0;
 let activeFocusBlock: Element | null = null;
-function normalizeFocusBlockEffect(value: unknown): FocusBlockEffect {
-  return value === 'shadow' || value === 'outline' || value === 'background' ? value : 'vertical-line';
-}
 function usesFocusBlockTextColor(): boolean {
   return focusBlockEffect === 'background' || (focusBlockEffect === 'vertical-line' && focusBlockLineColor === 'text');
 }
@@ -99,10 +115,6 @@ function getFocusNode(selection: Selection | null): Node | null {
     offset = 0;
   }
   return focusNode;
-}
-function normalizeFocusBlockDisabled(value: Config['focusblockindicator-disabled']): FocusBlockFilter[] {
-  const selected = Array.isArray(value) ? value : null;
-  return focusBlockFilters.filter(filter => selected ? selected.includes(filter) : !focusBlockFilterDefinitions[filter].defaultEnabled);
 }
 function matchesFocusBlockFilter(filter: FocusBlockFilter, block: Element): boolean {
   const type = block.getAttribute('data-type');
@@ -174,9 +186,10 @@ export function initFocusBlockIndicator(): Promise<void> {
   return loadConfig().then(() => {
     if (!isCurrent()) return;
     const config = getConfig();
-    focusBlockEffect = normalizeFocusBlockEffect(config['focusblockindicator-effect']);
-    focusBlockLineColor = config['focusblockindicator-line-color'] === 'text' ? 'text' : 'accent';
-    focusBlockDisabled = normalizeFocusBlockDisabled(config['focusblockindicator-disabled']);
+    const values = readConfig(config);
+    focusBlockEffect = values['focusblockindicator-effect'];
+    focusBlockLineColor = values['focusblockindicator-line-color'];
+    focusBlockDisabled = values['focusblockindicator-disabled'];
     if (neoFeatureActive) {
       applyFocusBlockEffect();
       applyFocusBlock();
@@ -195,14 +208,7 @@ export function onFocusBlockIndicatorClick(): void {
     saveConfig({ 'focusblockindicator': true });
   }
 }
-function buildSettingsHTML(i18n: Record<string, string>, effect: FocusBlockEffect): string {
-  const effectOptions = ['vertical-line', 'shadow', 'outline', 'background']
-    .map(v => `<option value="${v}">${i18n[`focusBlockEffect${v.split('-').map(s => s.charAt(0).toUpperCase() + s.slice(1)).join('')}`]}</option>`)
-    .join('');
-  const lineColorOptions = ['accent', 'text']
-    .map(value => `<option value="${value}">${i18n[`focusBlockIndicatorLineColor${value.charAt(0).toUpperCase() + value.slice(1)}`]}</option>`)
-    .join('');
-  const lineColorClass = effect === 'vertical-line' ? '' : ' fn__none';
+function buildSettingsHTML(i18n: Record<string, string>): string {
   const filterSwitches = focusBlockFilters.map(filter => `
             <label class="fn__flex" style="color:var(--b3-theme-on-surface);align-items:center">
               <input class="b3-switch" id="neo-focusblockindicator-disabled-${filter}" type="checkbox">
@@ -222,17 +228,21 @@ function buildSettingsHTML(i18n: Record<string, string>, effect: FocusBlockEffec
             </div>
             <span class="fn__space"></span>
             <select class="b3-select fn__flex-center fn__size200" id="neo-focusblockindicator-effect">
-              ${effectOptions}
+              ${effectOptions.map(value =>
+                `<option value="${value}">${i18n[`focusBlockEffect${value.split('-').map(part => part[0].toUpperCase() + part.slice(1)).join('')}`]}</option>`
+              ).join('')}
             </select>
           </label>
-          <label class="fn__flex b3-label config-item${lineColorClass}" id="neo-focusblockindicator-line-color-item">
+          <label class="fn__flex b3-label config-item" id="neo-focusblockindicator-line-color-item">
             <div class="fn__flex-1 config-item__main">
               <div class="config-name">${i18n.focusBlockIndicatorLineColor}</div>
               <div class="b3-label__text">${i18n.focusBlockIndicatorLineColorTip}</div>
             </div>
             <span class="fn__space"></span>
             <select class="b3-select fn__flex-center fn__size200" id="neo-focusblockindicator-line-color">
-              ${lineColorOptions}
+              ${lineColorOptions.map(value =>
+                `<option value="${value}">${i18n[`focusBlockIndicatorLineColor${value.charAt(0).toUpperCase() + value.slice(1)}`]}</option>`
+              ).join('')}
             </select>
           </label>
         </div>
@@ -264,64 +274,69 @@ export async function showFocusBlockIndicatorSettings(): Promise<void> {
   const isCurrent = createNeoLifecycleGuard();
   await loadConfig();
   if (!isCurrent()) return;
-  const config = getConfig();
-  const initialFocusBlockEffect = normalizeFocusBlockEffect(config['focusblockindicator-effect']);
-  const initialFocusBlockLineColor = config['focusblockindicator-line-color'] === 'text' ? 'text' : 'accent';
-  const initialFocusBlockDisabled = normalizeFocusBlockDisabled(config['focusblockindicator-disabled']);
+  const initialConfig = readConfig(getConfig());
   const dialog = new Dialog({
-    title: plugin.i18n.focusBlockIndicatorSettings,
-    content: buildSettingsHTML(plugin.i18n, initialFocusBlockEffect),
+    title: buildSettingsTitle(plugin.i18n.focusBlockIndicatorSettings, plugin.i18n.settingsResetDefault, 'neo-focusblockindicator-reset-default'),
+    content: buildSettingsHTML(plugin.i18n),
   });
   dialog.element.classList.add('neo-settings-dialog');
-  const effectSelect = dialog.element.querySelector('#neo-focusblockindicator-effect') as HTMLSelectElement;
-  const lineColorSelect = dialog.element.querySelector('#neo-focusblockindicator-line-color') as HTMLSelectElement;
-  const lineColorItem = dialog.element.querySelector('#neo-focusblockindicator-line-color-item') as HTMLElement;
-  const updateLineColorVisibility = (): void => {
-    lineColorItem?.classList.toggle('fn__none', effectSelect?.value !== 'vertical-line');
-  };
-  if (effectSelect) effectSelect.value = initialFocusBlockEffect;
-  if (lineColorSelect) lineColorSelect.value = initialFocusBlockLineColor;
-  effectSelect?.addEventListener('change', updateLineColorVisibility);
-  updateLineColorVisibility();
+  const effectSelect = dialog.element.querySelector<HTMLSelectElement>('#neo-focusblockindicator-effect')!;
+  const lineColorSelect = dialog.element.querySelector<HTMLSelectElement>('#neo-focusblockindicator-line-color')!;
   const filterSwitches = focusBlockFilters.map(filter => ({
     filter,
-    input: dialog.element.querySelector(`#neo-focusblockindicator-disabled-${filter}`) as HTMLInputElement,
+    input: dialog.element.querySelector<HTMLInputElement>(`#neo-focusblockindicator-disabled-${filter}`)!,
   }));
-  for (const { filter, input } of filterSwitches) {
-    input.checked = !initialFocusBlockDisabled.includes(filter);
+  const resetButton = dialog.element.querySelector<HTMLButtonElement>('#neo-focusblockindicator-reset-default')!;
+  const cancelButton = dialog.element.querySelector<HTMLButtonElement>('#neo-focusblockindicator-cancel')!;
+  const confirmButton = dialog.element.querySelector<HTMLButtonElement>('#neo-focusblockindicator-confirm')!;
+  const lineColorItem = dialog.element.querySelector('#neo-focusblockindicator-line-color-item')!;
+  const updateVisibility = (): void => {
+    lineColorItem.classList.toggle('fn__none', effectSelect.value !== 'vertical-line');
+  };
+  effectSelect.addEventListener('change', updateVisibility);
+  function setFormValues(config: ModuleConfig): void {
+    effectSelect.value = config['focusblockindicator-effect'];
+    lineColorSelect.value = config['focusblockindicator-line-color'];
+    for (const { filter, input } of filterSwitches) input.checked = !config['focusblockindicator-disabled'].includes(filter);
+    updateVisibility();
   }
-  dialog.element.querySelector('#neo-focusblockindicator-cancel')?.addEventListener('click', () => dialog.destroy());
-  dialog.element.querySelector('#neo-focusblockindicator-confirm')?.addEventListener('click', () => {
+  function getFormValues(): ModuleConfig {
+    return readConfig({
+      'focusblockindicator-effect': effectSelect.value,
+      'focusblockindicator-line-color': lineColorSelect.value,
+      'focusblockindicator-disabled': filterSwitches.filter(({ input }) => !input.checked).map(({ filter }) => filter),
+    });
+  }
+  setFormValues(initialConfig);
+  resetButton.addEventListener('click', () => {
+    if (!isCurrent() || !dialog.element.isConnected) return;
+    setFormValues(defaultConfig);
+  });
+  cancelButton.addEventListener('click', () => dialog.destroy());
+  confirmButton.addEventListener('click', () => {
     if (!isCurrent() || !dialog.element.isConnected) {
       dialog.destroy();
       return;
     }
-    let changed = false;
-    if (effectSelect) {
-      const newEffect = normalizeFocusBlockEffect(effectSelect.value);
-      if (newEffect !== initialFocusBlockEffect) {
-        focusBlockEffect = newEffect;
-        saveConfig({ 'focusblockindicator-effect': newEffect });
-        changed = true;
+    const nextConfig = getFormValues();
+    const patch: Partial<ModuleConfig> = { ...nextConfig };
+    for (const key of Object.keys(nextConfig) as (keyof ModuleConfig)[]) {
+      const value = nextConfig[key];
+      const previous = initialConfig[key];
+      if (value === previous || (Array.isArray(value) && Array.isArray(previous)
+        && value.length === previous.length && value.every((item, index) => item === previous[index]))) {
+        delete patch[key];
       }
     }
-    if (lineColorSelect) {
-      const newLineColor = lineColorSelect.value === 'text' ? 'text' : 'accent';
-      if (newLineColor !== initialFocusBlockLineColor) {
-        focusBlockLineColor = newLineColor;
-        saveConfig({ 'focusblockindicator-line-color': newLineColor });
-        changed = true;
+    if (Object.keys(patch).length > 0) {
+      saveConfig(patch);
+      focusBlockEffect = patch['focusblockindicator-effect'] ?? focusBlockEffect;
+      focusBlockLineColor = patch['focusblockindicator-line-color'] ?? focusBlockLineColor;
+      focusBlockDisabled = patch['focusblockindicator-disabled'] ?? focusBlockDisabled;
+      if (neoFeatureActive) {
+        applyFocusBlockEffect();
+        applyFocusBlock();
       }
-    }
-    const newDisabled = filterSwitches.filter(({ input }) => !input.checked).map(({ filter }) => filter);
-    if (newDisabled.length !== initialFocusBlockDisabled.length || newDisabled.some(filter => !initialFocusBlockDisabled.includes(filter))) {
-      focusBlockDisabled = newDisabled;
-      saveConfig({ 'focusblockindicator-disabled': newDisabled });
-      changed = true;
-    }
-    if (changed && neoFeatureActive) {
-      applyFocusBlockEffect();
-      applyFocusBlock();
     }
     dialog.destroy();
   });

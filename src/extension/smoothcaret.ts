@@ -3,15 +3,12 @@ import { getPlugin } from '../main/context';
 import { getCursorRect, getTextColor, isCursorClipped, getCharWidthAtCursor, hasMeaningfulSelection } from '../modules/getselection';
 import { ensureCss, removeCss } from '../modules/cssloader';
 import { featureCss } from '../modules/csschunks';
-import { Dialog } from '../modules/dialog';
+import { buildSettingsTitle, Dialog } from '../modules/dialog';
 import { createNeoLifecycleGuard } from '../main/lifecycle';
 type CaretPosition = { x: number; y: number; width: number; height: number };
 type EaseCurve = NonNullable<Config['smoothcaret-ease-curve']>;
 type SmoothCaretEase = NonNullable<Config['smoothcaret-ease']>;
 const defaultEaseDuration = 750;
-const defaultCustomEaseDuration = 300;
-const maxEaseDuration = 5000;
-const defaultEaseCurve: EaseCurve = [0.1, 0.9, 0.2, 1];
 const standardEaseCurves = {
   linear: [0, 0, 1, 1],
   ease: [0.25, 0.1, 0.25, 1],
@@ -22,12 +19,41 @@ const standardEaseCurves = {
 type StandardEase = keyof typeof standardEaseCurves;
 const standardEaseNames = Object.keys(standardEaseCurves) as StandardEase[];
 const neoEasePresets = {
-  elegant: { duration: defaultEaseDuration, timing: `cubic-bezier(${defaultEaseCurve.join(', ')})` },
+  elegant: { duration: defaultEaseDuration, timing: 'cubic-bezier(0.1, 0.9, 0.2, 1)' },
   shuttle: { duration: 150, timing: 'var(--neo-ease-out-4, ease-out)' },
   drift: { duration: 150, timing: 'var(--neo-ease-in-3, ease-in)' },
   spring: { duration: 450, timing: 'var(--neo-ease-spring-2, ease-out)' },
 };
 const easeNames = [...Object.keys(neoEasePresets), 'custom'] as SmoothCaretEase[];
+const maxEaseDuration = 5000;
+const motionOptions = ['static', 'breathing', 'stretch', 'trail'] as const;
+const shapeOptions = ['bar', 'block', 'underline'] as const;
+const styleOptions = ['default', 'aurora', 'rainbow', 'neon', 'gilded'] as const;
+const defaultConfig = {
+  'smoothcaret-motion': 'static',
+  'smoothcaret-ease': 'elegant',
+  'smoothcaret-ease-duration': 300,
+  'smoothcaret-ease-curve': standardEaseCurves.linear,
+  'smoothcaret-shape': 'bar',
+  'smoothcaret-style': 'default',
+} satisfies Config;
+type ModuleConfig = Required<Pick<Config, keyof typeof defaultConfig>>;
+function readConfig(config: Partial<Record<keyof ModuleConfig, unknown>>): ModuleConfig {
+  const duration = config['smoothcaret-ease-duration'];
+  return {
+    'smoothcaret-motion': motionOptions.find(value => value === config['smoothcaret-motion'])
+      ?? defaultConfig['smoothcaret-motion'],
+    'smoothcaret-ease': easeNames.find(value => value === config['smoothcaret-ease'])
+      ?? defaultConfig['smoothcaret-ease'],
+    'smoothcaret-ease-duration': typeof duration === 'number' && Number.isFinite(duration)
+      ? Math.max(0, Math.min(maxEaseDuration, Math.round(duration))) : defaultConfig['smoothcaret-ease-duration'],
+    'smoothcaret-ease-curve': normalizeEaseCurve(config['smoothcaret-ease-curve']),
+    'smoothcaret-shape': shapeOptions.find(value => value === config['smoothcaret-shape'])
+      ?? defaultConfig['smoothcaret-shape'],
+    'smoothcaret-style': styleOptions.find(value => value === config['smoothcaret-style'])
+      ?? defaultConfig['smoothcaret-style'],
+  };
+}
 const curveAxes = [
   { name: 'x1', min: 0, max: 1 },
   { name: 'y1', min: -1, max: 2 },
@@ -47,65 +73,40 @@ let caretAnimationFrame: number | null = null;
 let trailAnimationFrame: number | null = null;
 let cachedZIndex = 0;
 let lastTargetElement: Element | null = null;
-let smoothCaretMotion: NonNullable<Config['smoothcaret-motion']> = 'static';
-let smoothCaretEase: SmoothCaretEase = 'elegant';
-let smoothCaretEaseDuration = defaultCustomEaseDuration;
-let smoothCaretEaseCurve = defaultEaseCurve;
-let smoothCaretShape: NonNullable<Config['smoothcaret-shape']> = 'bar';
-let smoothCaretStyle: NonNullable<Config['smoothcaret-style']> = 'default';
+let smoothCaretMotion: NonNullable<Config['smoothcaret-motion']> = defaultConfig['smoothcaret-motion'];
+let smoothCaretEase: SmoothCaretEase = defaultConfig['smoothcaret-ease'];
+let smoothCaretEaseDuration: number = defaultConfig['smoothcaret-ease-duration'];
+let smoothCaretEaseCurve = defaultConfig['smoothcaret-ease-curve'];
+let smoothCaretShape: NonNullable<Config['smoothcaret-shape']> = defaultConfig['smoothcaret-shape'];
+let smoothCaretStyle: NonNullable<Config['smoothcaret-style']> = defaultConfig['smoothcaret-style'];
 let neoFeatureActive = false;
 let configRevision = 0;
 const scrollListenerOptions: AddEventListenerOptions = { capture: true, passive: true };
-function normalizeSmoothCaretMotion(value: unknown): typeof smoothCaretMotion {
-  return value === 'breathing' || value === 'stretch' || value === 'trail' ? value : 'static';
-}
-function normalizeSmoothCaretEase(value: unknown): typeof smoothCaretEase {
-  return typeof value === 'string' && easeNames.includes(value as SmoothCaretEase) ? value as SmoothCaretEase : 'elegant';
-}
 function getEaseTiming(ease: SmoothCaretEase, duration: number, curve: EaseCurve): { duration: number; timing: string } {
   if (ease === 'custom') return { duration, timing: formatEaseCurve(curve) };
   return neoEasePresets[ease];
-}
-function normalizeEaseDuration(value: unknown): number {
-  return typeof value === 'number' && Number.isFinite(value)
-    ? Math.round(Math.min(maxEaseDuration, Math.max(0, value)))
-    : defaultCustomEaseDuration;
 }
 function clampCurveCoordinate(value: number, index: number): number {
   const { min, max } = curveAxes[index];
   return Math.round(Math.min(max, Math.max(min, value)) * 100) / 100;
 }
 function normalizeEaseCurve(value: unknown): EaseCurve {
-  if (!Array.isArray(value) || value.length !== curveAxes.length) return [...defaultEaseCurve];
+  if (!Array.isArray(value) || value.length !== curveAxes.length) return [...defaultConfig['smoothcaret-ease-curve']];
   return [0, 1, 2, 3].map(index => {
     const coordinate = value[index];
     return typeof coordinate === 'number' && Number.isFinite(coordinate)
       ? clampCurveCoordinate(coordinate, index)
-      : defaultEaseCurve[index];
+      : defaultConfig['smoothcaret-ease-curve'][index];
   }) as EaseCurve;
 }
 function formatEaseCurve(curve: EaseCurve): string {
   return `cubic-bezier(${curve.join(', ')})`;
 }
-function normalizeSmoothCaretStyle(value: unknown): typeof smoothCaretStyle {
-  return value === 'neon' || value === 'rainbow' || value === 'gilded' ? value : 'default';
-}
-function normalizeSmoothCaretShape(value: unknown): typeof smoothCaretShape {
-  return value === 'block' || value === 'underline' ? value : 'bar';
-}
 function clearSmoothCaretClasses(): void {
   document.body.classList.remove(
-    'neo-smoothcaret-motion-static',
-    'neo-smoothcaret-motion-breathing',
-    'neo-smoothcaret-motion-stretch',
-    'neo-smoothcaret-motion-trail',
-    'neo-smoothcaret-shape-bar',
-    'neo-smoothcaret-shape-block',
-    'neo-smoothcaret-shape-underline',
-    'neo-smoothcaret-style-default',
-    'neo-smoothcaret-style-neon',
-    'neo-smoothcaret-style-rainbow',
-    'neo-smoothcaret-style-gilded'
+    ...motionOptions.map(motion => `neo-smoothcaret-motion-${motion}`),
+    ...shapeOptions.map(shape => `neo-smoothcaret-shape-${shape}`),
+    ...styleOptions.map(style => `neo-smoothcaret-style-${style}`)
   );
 }
 function applySmoothCaretOptions(): void {
@@ -140,6 +141,30 @@ function startSmoothCaret(): void {
   trailElement.appendChild(trailShape);
   caretElement.appendChild(trailElement);
   document.body.appendChild(caretElement);
+  let auroraGradient: SVGLinearGradientElement | null = null;
+  let auroraNode: Node | null = null;
+  let auroraOffset = 0, auroraX = 0, auroraY = 0, auroraDirection = 1;
+  let auroraHue = 0;
+  function updateAurora(sel: Selection, x: number, y: number, lineHeight: number): void {
+    // Ignore scroll, geometry retries and selection changes at the same position.
+    const sameNode = auroraNode === sel.focusNode;
+    const moved = auroraNode && (!sameNode || auroraOffset !== sel.focusOffset)
+      && (Math.abs(x - auroraX) > 0.1 || Math.abs(y - auroraY) > 0.1);
+    const jump = !sameNode || Math.abs(sel.focusOffset - auroraOffset) > 1 || Math.abs(y - auroraY) > lineHeight * 0.6;
+    auroraNode = sel.focusNode;
+    auroraOffset = sel.focusOffset;
+    auroraX = x;
+    auroraY = y;
+    if (!moved) return;
+    const wideShift = jump || Math.random() < 0.25;
+    const step = wideShift ? 65 + Math.random() * 65 : 18 + Math.random() * 24;
+    if (jump) auroraDirection = Math.random() < 0.5 ? -1 : 1;
+    else if (Math.random() < 0.25) auroraDirection *= -1;
+    // Even the largest step fits after reversing at the edge of the hue range.
+    if (Math.abs(auroraHue + step * auroraDirection) > 145) auroraDirection *= -1;
+    auroraHue += step * auroraDirection;
+    caretElement.style.setProperty('--_smoothcaret-aurora-target', String(auroraHue));
+  }
   let materialElement: SVGSVGElement | null = null;
   let materialFilter: SVGFilterElement | null = null;
   let materialBounds = '';
@@ -155,6 +180,26 @@ function startSmoothCaret(): void {
   }
   syncCaretMaterial = () => {
     if (!neoFeatureActive || !isCurrent() || !caretElement.isConnected) return;
+    if (smoothCaretStyle !== 'aurora') {
+      auroraHue = 0;
+      caretElement.style.removeProperty('--_smoothcaret-aurora-target');
+    }
+    if (smoothCaretStyle === 'aurora' && smoothCaretMotion === 'trail') {
+      if (!auroraGradient) {
+        auroraGradient = document.createElementNS('http://www.w3.org/2000/svg', 'linearGradient');
+        auroraGradient.id = 'neo-smoothcaret-aurora-gradient';
+        // The gradient uses object bounding box units, independent of the SVG viewport.
+        for (const axis of [auroraGradient.x1, auroraGradient.y1, auroraGradient.x2, auroraGradient.y2]) {
+          axis.baseVal.newValueSpecifiedUnits(SVGLength.SVG_LENGTHTYPE_NUMBER, 0);
+        }
+        auroraGradient.innerHTML = '<stop offset="0"/><stop offset="1"/>';
+        trailElement.prepend(auroraGradient);
+      }
+    } else if (auroraGradient) {
+      auroraGradient.remove();
+      auroraGradient = null;
+      trailShape.removeAttribute('fill');
+    }
     if (smoothCaretStyle !== 'gilded') {
       materialElement?.remove();
       materialElement = null;
@@ -198,6 +243,7 @@ function startSmoothCaret(): void {
   let snapCaretPosition = true;
   let caretVisible = false;
   function resetTrail(): void {
+    auroraNode = null;
     if (trailAnimationFrame !== null) {
       window.cancelAnimationFrame(trailAnimationFrame);
       trailAnimationFrame = null;
@@ -263,6 +309,18 @@ function startSmoothCaret(): void {
         }
       });
       trailShape.setAttribute('points', trailCorners.map(corner => `${corner.x - rect.left},${corner.y - rect.top}`).join(' '));
+      if (auroraGradient) {
+        if (moving) {
+          const { x, y } = trailDirection;
+          auroraGradient.x1.baseVal.valueInSpecifiedUnits = (1 - x) / 2;
+          auroraGradient.y1.baseVal.valueInSpecifiedUnits = (1 - y) / 2;
+          auroraGradient.x2.baseVal.valueInSpecifiedUnits = (1 + x) / 2;
+          auroraGradient.y2.baseVal.valueInSpecifiedUnits = (1 + y) / 2;
+          if (!trailShape.hasAttribute('fill')) trailShape.setAttribute('fill', 'url(#neo-smoothcaret-aurora-gradient)');
+        } else {
+          trailShape.removeAttribute('fill');
+        }
+      }
       if (materialFilter) {
         const left = Math.min(...trailCorners.map(corner => corner.x)) - rect.left;
         const top = Math.min(...trailCorners.map(corner => corner.y)) - rect.top;
@@ -351,6 +409,7 @@ function startSmoothCaret(): void {
           resetTrail();
           caretElement.classList.add('neo-smoothcaret-snap');
         }
+        if (smoothCaretStyle === 'aurora') updateAurora(sel, x, y, rect.height);
         caretVisible = true;
         caretElement.classList.remove('neo-smoothcaret-hidden');
         caretElement.style.translate = `${x}px ${y}px`;
@@ -359,7 +418,7 @@ function startSmoothCaret(): void {
         if (smoothCaretMotion !== 'trail') updateMaterialBounds(0, 0, width, height);
         const baseZIndex = calculateCaretZIndex(targetElement);
         caretElement.style.zIndex = (baseZIndex + 1).toString();
-        const textColor = getTextColor(sel.focusNode, targetElement);
+        const textColor = smoothCaretStyle === 'aurora' ? null : getTextColor(sel.focusNode, targetElement);
         if (textColor) {
           caretElement.style.setProperty('--_smoothcaret-color', textColor);
         } else {
@@ -414,7 +473,7 @@ function enableSmoothCaret(): void {
   applySmoothCaretOptions();
   startSmoothCaret();
 }
-function getEaseLabel(i18n: Record<string, string>, ease: SmoothCaretEase | StandardEase): string {
+function getEaseLabel(i18n: Record<string, string>, ease: StandardEase | SmoothCaretEase): string {
   const suffix = ease.split('-').map(part => part[0].toUpperCase() + part.slice(1)).join('');
   return i18n[`smoothCaretEase${suffix}`];
 }
@@ -504,6 +563,12 @@ function bindEaseCurveEditor(editor: HTMLElement, initialCurve: EaseCurve, onCha
     render();
     onChange(curve);
   };
+  const isCurrent = createNeoLifecycleGuard();
+  editor.querySelector('#neo-smoothcaret-curve-reset-default')?.addEventListener('click', () => {
+    if (!isCurrent() || !editor.isConnected) return;
+    curve = [...standardEaseCurves.linear];
+    update();
+  });
   presets.forEach(button => button.addEventListener('click', () => {
     curve = [...standardEaseCurves[button.dataset.ease as StandardEase]];
     update();
@@ -531,7 +596,7 @@ function bindEaseCurveEditor(editor: HTMLElement, initialCurve: EaseCurve, onCha
   render();
   return () => curve;
 }
-function bindEaseCurveFields(editor: HTMLElement, initialCurve: EaseCurve, onChange: (curve: EaseCurve) => void) {
+function bindEaseCurveFields(editor: HTMLElement, onChange: (curve: EaseCurve) => void) {
   const inputs = Array.from(editor.querySelectorAll<HTMLInputElement>('.neo-smoothcaret-curve-fields input'));
   const setInvalid = (input: HTMLInputElement, invalid: boolean): void => {
     input.setAttribute('aria-invalid', String(invalid));
@@ -564,13 +629,12 @@ function bindEaseCurveFields(editor: HTMLElement, initialCurve: EaseCurve, onCha
       if (value !== null) input.value = String(value);
     });
   });
-  writeValues(initialCurve);
   return { read: readValues, write: writeValues };
 }
 function showEaseCurveDialog(i18n: Record<string, string>, curve: EaseCurve, duration: number, onConfirm: (curve: EaseCurve) => void, destroyCallback: () => void): Dialog {
   let stopPreview: (() => void) | undefined;
   const dialog = new Dialog({
-    title: i18n.smoothCaretEaseCurve,
+    title: buildSettingsTitle(i18n.smoothCaretEaseCurve, i18n.settingsResetDefault, 'neo-smoothcaret-curve-reset-default'),
     width: '420px',
     content: `<div class="b3-dialog__content">
         ${buildEasePreviewHTML(i18n)}
@@ -659,18 +723,6 @@ function buildEasePreviewHTML(i18n: Record<string, string>): string {
     </div>`;
 }
 function buildSettingsHTML(i18n: Record<string, string>): string {
-  const easeOptions = easeNames
-    .map(ease => `<option value="${ease}">${getEaseLabel(i18n, ease)}</option>`)
-    .join('');
-  const motionOptions = ['static', 'breathing', 'stretch', 'trail']
-    .map(v => `<option value="${v}">${i18n[`smoothCaretMotion${v.charAt(0).toUpperCase() + v.slice(1)}`]}</option>`)
-    .join('');
-  const shapeOptions = ['bar', 'block', 'underline']
-    .map(v => `<option value="${v}">${i18n[`smoothCaretShape${v.charAt(0).toUpperCase() + v.slice(1)}`]}</option>`)
-    .join('');
-  const styleOptions = ['default', 'neon', 'rainbow', 'gilded']
-    .map(v => `<option value="${v}">${i18n[`smoothCaretStyle${v.charAt(0).toUpperCase() + v.slice(1)}`]}</option>`)
-    .join('');
   return `<div class="b3-dialog__content">
     <div class="config__tab-container">
       <div class="config-group">
@@ -682,7 +734,9 @@ function buildSettingsHTML(i18n: Record<string, string>): string {
             </div>
             <span class="fn__space"></span>
             <select class="b3-select fn__flex-center fn__size200" id="neo-smoothcaret-ease">
-              ${easeOptions}
+              ${easeNames.map(value =>
+                `<option value="${value}">${getEaseLabel(i18n, value)}</option>`
+              ).join('')}
             </select>
           </label>
           <div class="b3-label config-item">
@@ -720,7 +774,9 @@ function buildSettingsHTML(i18n: Record<string, string>): string {
             </div>
             <span class="fn__space"></span>
             <select class="b3-select fn__flex-center fn__size200" id="neo-smoothcaret-motion">
-              ${motionOptions}
+              ${motionOptions.map(value =>
+                `<option value="${value}">${i18n[`smoothCaretMotion${value.charAt(0).toUpperCase() + value.slice(1)}`]}</option>`
+              ).join('')}
             </select>
           </label>
           <label class="fn__flex b3-label config-item">
@@ -730,7 +786,9 @@ function buildSettingsHTML(i18n: Record<string, string>): string {
             </div>
             <span class="fn__space"></span>
             <select class="b3-select fn__flex-center fn__size200" id="neo-smoothcaret-shape">
-              ${shapeOptions}
+              ${shapeOptions.map(value =>
+                `<option value="${value}">${i18n[`smoothCaretShape${value.charAt(0).toUpperCase() + value.slice(1)}`]}</option>`
+              ).join('')}
             </select>
           </label>
           <label class="fn__flex b3-label config-item">
@@ -740,7 +798,9 @@ function buildSettingsHTML(i18n: Record<string, string>): string {
             </div>
             <span class="fn__space"></span>
             <select class="b3-select fn__flex-center fn__size200" id="neo-smoothcaret-style">
-              ${styleOptions}
+              ${styleOptions.map(value =>
+                `<option value="${value}">${i18n[`smoothCaretStyle${value.charAt(0).toUpperCase() + value.slice(1)}`]}</option>`
+              ).join('')}
             </select>
           </label>
         </div>
@@ -759,17 +819,11 @@ export async function showSmoothCaretSettings(): Promise<void> {
   const isCurrent = createNeoLifecycleGuard();
   await loadConfig();
   if (!isCurrent()) return;
-  const config = getConfig();
-  const initialSmoothCaretMotion = normalizeSmoothCaretMotion(config['smoothcaret-motion']);
-  const initialSmoothCaretEase = normalizeSmoothCaretEase(config['smoothcaret-ease']);
-  const initialEaseDuration = normalizeEaseDuration(config['smoothcaret-ease-duration']);
-  const initialEaseCurve = normalizeEaseCurve(config['smoothcaret-ease-curve']);
-  const initialSmoothCaretShape = normalizeSmoothCaretShape(config['smoothcaret-shape']);
-  const initialSmoothCaretStyle = normalizeSmoothCaretStyle(config['smoothcaret-style']);
   let stopPreview: (() => void) | undefined;
   let curveDialog: Dialog | null = null;
+  const initialConfig = readConfig(getConfig());
   const dialog = new Dialog({
-    title: plugin.i18n.smoothCaretSettings,
+    title: buildSettingsTitle(plugin.i18n.smoothCaretSettings, plugin.i18n.settingsResetDefault, 'neo-smoothcaret-reset-default'),
     content: buildSettingsHTML(plugin.i18n),
     destroyCallback: () => {
       curveDialog?.destroy();
@@ -777,15 +831,22 @@ export async function showSmoothCaretSettings(): Promise<void> {
     },
   });
   dialog.element.classList.add('neo-settings-dialog');
+  const motionSelect = dialog.element.querySelector<HTMLSelectElement>('#neo-smoothcaret-motion')!;
   const easeSelect = dialog.element.querySelector<HTMLSelectElement>('#neo-smoothcaret-ease')!;
+  const durationInput = dialog.element.querySelector<HTMLInputElement>('#neo-smoothcaret-ease-duration')!;
+  const shapeSelect = dialog.element.querySelector<HTMLSelectElement>('#neo-smoothcaret-shape')!;
+  const styleSelect = dialog.element.querySelector<HTMLSelectElement>('#neo-smoothcaret-style')!;
+  const resetButton = dialog.element.querySelector<HTMLButtonElement>('#neo-smoothcaret-reset-default')!;
+  const cancelButton = dialog.element.querySelector<HTMLButtonElement>('#neo-smoothcaret-cancel')!;
+  const confirmButton = dialog.element.querySelector<HTMLButtonElement>('#neo-smoothcaret-confirm')!;
   const customEase = dialog.element.querySelector<HTMLElement>('#neo-smoothcaret-ease-custom')!;
-  const easeDurationInput = customEase.querySelector<HTMLInputElement>('#neo-smoothcaret-ease-duration')!;
   const preview = bindEasePreview(dialog.element.querySelector<HTMLElement>('.neo-smoothcaret-ease-track')!);
   stopPreview = preview.stop;
-  let draftDuration = initialEaseDuration;
-  let draftCurve = initialEaseCurve;
+  let customConfig = initialConfig;
+  let draftDuration: number;
+  let draftCurve: EaseCurve;
   const updatePreview = (restart = false): void => {
-    const { duration, timing } = getEaseTiming(normalizeSmoothCaretEase(easeSelect.value), draftDuration, draftCurve);
+    const { duration, timing } = getEaseTiming(easeSelect.value as SmoothCaretEase, draftDuration, draftCurve);
     preview.update(duration, timing, restart);
   };
   const curveEditor = customEase.querySelector<HTMLElement>('#neo-smoothcaret-ease-curve')!;
@@ -793,7 +854,7 @@ export async function showSmoothCaretSettings(): Promise<void> {
     draftCurve = curve;
     updatePreview();
   };
-  const curveFields = bindEaseCurveFields(curveEditor, initialEaseCurve, updateDraftCurve);
+  const curveFields = bindEaseCurveFields(curveEditor, updateDraftCurve);
   const canEditCurve = (): boolean => isCurrent() && dialog.element.isConnected && easeSelect.value === 'custom';
   curveEditor.querySelector('#neo-smoothcaret-curve-open')?.addEventListener('click', () => {
     if (curveDialog || !canEditCurve()) return;
@@ -803,11 +864,6 @@ export async function showSmoothCaretSettings(): Promise<void> {
       updateDraftCurve(curve);
     }, () => { curveDialog = null; });
   });
-  const motionSelect = dialog.element.querySelector('#neo-smoothcaret-motion') as HTMLSelectElement;
-  const shapeSelect = dialog.element.querySelector('#neo-smoothcaret-shape') as HTMLSelectElement;
-  const styleSelect = dialog.element.querySelector('#neo-smoothcaret-style') as HTMLSelectElement;
-  easeSelect.value = initialSmoothCaretEase;
-  easeDurationInput.value = String(initialEaseDuration);
   const updateCustomEaseVisibility = (): void => {
     const custom = easeSelect.value === 'custom';
     customEase.classList.toggle('fn__none', !custom);
@@ -815,66 +871,72 @@ export async function showSmoothCaretSettings(): Promise<void> {
     updatePreview(true);
   };
   easeSelect.addEventListener('change', updateCustomEaseVisibility);
-  easeDurationInput.addEventListener('input', () => {
-    if (!easeDurationInput.validity.valid) return;
-    draftDuration = easeDurationInput.valueAsNumber;
+  durationInput.addEventListener('input', () => {
+    if (!durationInput.validity.valid) return;
+    draftDuration = durationInput.valueAsNumber;
     updatePreview();
   });
-  updateCustomEaseVisibility();
-  if (motionSelect) motionSelect.value = initialSmoothCaretMotion;
-  if (shapeSelect) shapeSelect.value = initialSmoothCaretShape;
-  if (styleSelect) styleSelect.value = initialSmoothCaretStyle;
-  dialog.element.querySelector('#neo-smoothcaret-cancel')?.addEventListener('click', () => dialog.destroy());
-  dialog.element.querySelector('#neo-smoothcaret-confirm')?.addEventListener('click', () => {
+  function setFormValues(config: ModuleConfig): void {
+    motionSelect.value = config['smoothcaret-motion'];
+    easeSelect.value = config['smoothcaret-ease'];
+    draftDuration = config['smoothcaret-ease-duration'];
+    durationInput.value = String(draftDuration);
+    draftCurve = [...config['smoothcaret-ease-curve']];
+    curveFields.write(draftCurve);
+    shapeSelect.value = config['smoothcaret-shape'];
+    styleSelect.value = config['smoothcaret-style'];
+    updateCustomEaseVisibility();
+  }
+  function getFormValues(): ModuleConfig | null {
+    const custom = easeSelect.value === 'custom';
+    if (custom && !durationInput.reportValidity()) return null;
+    const curve = custom ? curveFields.read() : customConfig['smoothcaret-ease-curve'];
+    if (!curve) return null;
+    return readConfig({
+      'smoothcaret-motion': motionSelect.value,
+      'smoothcaret-ease': easeSelect.value,
+      'smoothcaret-ease-duration': custom ? durationInput.valueAsNumber : customConfig['smoothcaret-ease-duration'],
+      'smoothcaret-ease-curve': curve,
+      'smoothcaret-shape': shapeSelect.value,
+      'smoothcaret-style': styleSelect.value,
+    });
+  }
+  setFormValues(initialConfig);
+  resetButton.addEventListener('click', () => {
+    if (!isCurrent() || !dialog.element.isConnected) return;
+    customConfig = defaultConfig;
+    setFormValues(defaultConfig);
+  });
+  cancelButton.addEventListener('click', () => dialog.destroy());
+  confirmButton.addEventListener('click', () => {
     if (!isCurrent() || !dialog.element.isConnected) {
       dialog.destroy();
       return;
     }
-    const newEase = normalizeSmoothCaretEase(easeSelect.value);
-    const newMotion = normalizeSmoothCaretMotion(motionSelect?.value);
-    const newShape = normalizeSmoothCaretShape(shapeSelect?.value);
-    const newStyle = normalizeSmoothCaretStyle(styleSelect?.value);
-    const editedEase = newEase !== initialSmoothCaretEase;
-    const editedMotion = motionSelect && newMotion !== initialSmoothCaretMotion;
-    const editedShape = shapeSelect && newShape !== initialSmoothCaretShape;
-    const editedStyle = styleSelect && newStyle !== initialSmoothCaretStyle;
-    const patch: Partial<Config> = {};
-    if (newEase === 'custom') {
-      if (!easeDurationInput.reportValidity()) return;
-      const curve = curveFields.read();
-      if (!curve) return;
-      const duration = normalizeEaseDuration(easeDurationInput.valueAsNumber);
-      if (duration !== initialEaseDuration) {
-        smoothCaretEaseDuration = duration;
-        patch['smoothcaret-ease-duration'] = duration;
-      }
-      if (curve.some((coordinate, index) => coordinate !== initialEaseCurve[index])) {
-        smoothCaretEaseCurve = curve;
-        patch['smoothcaret-ease-curve'] = curve;
+    const nextConfig = getFormValues();
+    if (!nextConfig) return;
+    const patch: Partial<ModuleConfig> = { ...nextConfig };
+    for (const key of Object.keys(nextConfig) as (keyof ModuleConfig)[]) {
+      const value = nextConfig[key];
+      const previous = initialConfig[key];
+      if (value === previous || (Array.isArray(value) && Array.isArray(previous)
+        && value.length === previous.length && value.every((item, index) => item === previous[index]))) {
+        delete patch[key];
       }
     }
-    if (editedEase) {
-      smoothCaretEase = newEase;
-      patch['smoothcaret-ease'] = newEase;
-    }
-    if (editedMotion) {
-      smoothCaretMotion = newMotion;
-      patch['smoothcaret-motion'] = newMotion;
-    }
-    if (editedShape) {
-      smoothCaretShape = newShape;
-      patch['smoothcaret-shape'] = newShape;
-    }
-    if (editedStyle) {
-      smoothCaretStyle = newStyle;
-      patch['smoothcaret-style'] = newStyle;
-    }
-    if (Object.keys(patch).length > 0) saveConfig(patch);
-    if (neoFeatureActive) {
-      if (editedEase || (smoothCaretEase === 'custom' && (patch['smoothcaret-ease-duration'] !== undefined || patch['smoothcaret-ease-curve']))) {
-        applySmoothCaretEase();
+    if (Object.keys(patch).length > 0) {
+      saveConfig(patch);
+      smoothCaretEase = patch['smoothcaret-ease'] ?? smoothCaretEase;
+      smoothCaretMotion = patch['smoothcaret-motion'] ?? smoothCaretMotion;
+      smoothCaretShape = patch['smoothcaret-shape'] ?? smoothCaretShape;
+      smoothCaretStyle = patch['smoothcaret-style'] ?? smoothCaretStyle;
+      smoothCaretEaseDuration = patch['smoothcaret-ease-duration'] ?? smoothCaretEaseDuration;
+      smoothCaretEaseCurve = patch['smoothcaret-ease-curve'] ?? smoothCaretEaseCurve;
+      if (neoFeatureActive) {
+        const customChanged = patch['smoothcaret-ease-duration'] !== undefined || patch['smoothcaret-ease-curve'] !== undefined;
+        if (patch['smoothcaret-ease'] || (smoothCaretEase === 'custom' && customChanged)) applySmoothCaretEase();
+        if (patch['smoothcaret-motion'] || patch['smoothcaret-shape'] || patch['smoothcaret-style']) applySmoothCaretOptions();
       }
-      if (editedMotion || editedShape || editedStyle) applySmoothCaretOptions();
     }
     dialog.destroy();
   });
@@ -916,12 +978,13 @@ export function initSmoothCaret(): Promise<void> {
   return loadConfig().then(() => {
     if (!isCurrent()) return;
     const config = getConfig();
-    smoothCaretMotion = normalizeSmoothCaretMotion(config['smoothcaret-motion']);
-    smoothCaretEase = normalizeSmoothCaretEase(config['smoothcaret-ease']);
-    smoothCaretEaseDuration = normalizeEaseDuration(config['smoothcaret-ease-duration']);
-    smoothCaretEaseCurve = normalizeEaseCurve(config['smoothcaret-ease-curve']);
-    smoothCaretShape = normalizeSmoothCaretShape(config['smoothcaret-shape']);
-    smoothCaretStyle = normalizeSmoothCaretStyle(config['smoothcaret-style']);
+    const values = readConfig(config);
+    smoothCaretMotion = values['smoothcaret-motion'];
+    smoothCaretEase = values['smoothcaret-ease'];
+    smoothCaretEaseDuration = values['smoothcaret-ease-duration'];
+    smoothCaretEaseCurve = values['smoothcaret-ease-curve'];
+    smoothCaretShape = values['smoothcaret-shape'];
+    smoothCaretStyle = values['smoothcaret-style'];
     if (neoFeatureActive) {
       applySmoothCaretEase();
       applySmoothCaretOptions();

@@ -47,7 +47,7 @@ export function initSidebarBlur(): void {
       mask?.style.setProperty('--_sidebarblur-direction', side);
     }
     mask?.style.setProperty('--_sidebarblur-amount', String(next));
-    const filter = next ? `blur(${8 * next * next}px)` : 'none';
+    const filter = next ? `blur(${next * (5 + 3 * next)}px)` : 'none';
     for (const element of content) {
       element.style.setProperty('--_sidebarblur-content', filter);
     }

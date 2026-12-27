@@ -5,6 +5,7 @@
 }
 .neo-enabled .neo-sidebarblur {
     --_sidebarblur-band: 60%;
+    --_sidebarblur-travel: 135%;
     #sidebar,
     #sidebarRight {
         --_sidebarblur-side: left;
@@ -12,10 +13,20 @@
         --_sidebarblur-strength: clamp(0, 4 * var(--_sidebarblur-amount), 1);
         --_shift: min(62% * var(--_sidebarblur-amount), 310% * (1 - var(--_sidebarblur-amount)));
         --_sidebarblur-offset: calc(100% * var(--_sidebarblur-amount) - var(--_shift));
-        --_sidebarblur-feather: clamp(0%, 100% * var(--_sidebarblur-amount), 40%);
-        mask-image: linear-gradient(to var(--_sidebarblur-side), transparent calc(var(--_sidebarblur-feather) - 40%), black var(--_sidebarblur-feather));
+        --_sidebarblur-center: calc(100% - var(--_sidebarblur-travel) * (1 - var(--_sidebarblur-amount)) - var(--_sidebarblur-offset));
+        --_sidebarblur-feather: min(30%, 65% * var(--_sidebarblur-amount));
+        mask-image:
+            linear-gradient(to var(--_sidebarblur-side),
+                transparent calc(var(--_sidebarblur-center) - 29%),
+                black calc(var(--_sidebarblur-center) + 29%)),
+            linear-gradient(to var(--_sidebarblur-side),
+                transparent, rgb(0 0 0 / 12%) calc(var(--_sidebarblur-feather) * 0.22),
+                rgb(0 0 0 / 88%) calc(var(--_sidebarblur-feather) * 0.78),
+                black var(--_sidebarblur-feather));
+        mask-composite: intersect;
         translate: var(--_shift) 0;
-        opacity: clamp(0, 1.8 - 2 * var(--_sidebarblur-amount), 1);
+        --_sidebarblur-reveal: clamp(0, (0.89 - var(--_sidebarblur-amount)) / 0.43, 1);
+        opacity: calc(var(--_sidebarblur-reveal) * var(--_sidebarblur-reveal) * (3 - 2 * var(--_sidebarblur-reveal)));
         filter: blur(max(0px, 4px * var(--_sidebarblur-amount) - 1.4px));
         transition: transform 0.15s var(--neo-ease-out-3), --_sidebarblur-amount 0.15s var(--neo-ease-out-3);
         &.side-panel--swiping {
@@ -38,10 +49,14 @@
         mask-image: linear-gradient(to var(--_sidebarblur-side), black calc(var(--_sidebarblur-edge) - var(--_sidebarblur-band)), transparent var(--_sidebarblur-edge));
     }
     .side-mask {
-        --_edge: calc((100% + var(--_sidebarblur-band)) * var(--_sidebarblur-amount));
+        --_sidebarblur-center: calc(var(--_sidebarblur-travel) * var(--_sidebarblur-amount));
+        background-color: color-mix(in srgb, var(--b3-theme-background) 64%, transparent);
+        backdrop-filter: blur(6px);
         opacity: clamp(0, 6 * var(--_sidebarblur-amount), 1) !important;
-        backdrop-filter: blur(9px);
-        mask-image: linear-gradient(to var(--_sidebarblur-direction, right), black calc(var(--_edge) - var(--_sidebarblur-band)), transparent var(--_edge));
+        mask-image: linear-gradient(to var(--_sidebarblur-direction, right),
+            black calc(var(--_sidebarblur-center) - 8%),
+            rgb(0 0 0 / 82%) var(--_sidebarblur-center),
+            transparent calc(var(--_sidebarblur-center) + 40%));
         transition: --_sidebarblur-amount 0.15s var(--neo-ease-out-3);
         @starting-style {
             --_sidebarblur-amount: 0 !important;

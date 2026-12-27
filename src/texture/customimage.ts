@@ -1,5 +1,5 @@
 import { openAssetPicker, showMessage } from 'siyuan';
-import { Dialog, createDialogScopeGuard } from '../modules/dialog';
+import { buildSettingsTitle, Dialog, createDialogScopeGuard } from '../modules/dialog';
 import { openSearchableMenu, showNamedMessage } from '../modules/searchablemenu';
 import { getPlugin } from '../main/context';
 import {
@@ -165,11 +165,11 @@ const fieldDefs: CustomImageField[] = [
   { configKey: 'customimage-fill-unit', defaultRaw: 'px', css: [], inputId: 'neo-customimage-fill-unit', tooltipId: '', event: 'change', tooltipSuffix: '' },
   { configKey: 'customimage-fill-repeat', defaultRaw: 'false', css: [], inputId: 'neo-customimage-fill-repeat', tooltipId: '', event: 'change', tooltipSuffix: '' },
 ];
-const defaultCustomImageValues = Object.freeze(Object.fromEntries(
+const defaultConfig = Object.freeze(Object.fromEntries(
   fieldDefs.map(field => [field.configKey, field.defaultRaw]),
 ) as CustomImageValues);
 function normalizeCustomImageValues(source?: CustomImageSource | null): CustomImageValues {
-  const values = { ...defaultCustomImageValues };
+  const values = { ...defaultConfig };
   for (const field of fieldDefs) {
     const raw = source?.[field.configKey];
     let value: string | null = null;
@@ -195,31 +195,6 @@ function readInputValue(input: CustomImageInput): string {
 function writeInputValue(input: CustomImageInput, value: string): void {
   if (input instanceof HTMLInputElement && input.type === 'checkbox') input.checked = value === 'true';
   else input.value = value;
-}
-function readFieldDomValues(fieldDom: CustomImageFieldDom[]): CustomImageValues {
-  const source: CustomImageSource = {};
-  for (const { field, input } of fieldDom) {
-    if (input) source[field.configKey] = readInputValue(input);
-  }
-  return normalizeCustomImageValues(source);
-}
-function writeFieldDomValues(fieldDom: CustomImageFieldDom[], source?: CustomImageSource | null): CustomImageValues {
-  const values = normalizeCustomImageValues(source);
-  for (const { field, input, tooltip } of fieldDom) {
-    if (!input) continue;
-    const value = values[field.configKey];
-    writeInputValue(input, value);
-    if (tooltip) tooltip.setAttribute('aria-label', value + field.tooltipSuffix);
-  }
-  return values;
-}
-function syncConditionalVisibility(
-  values: Readonly<CustomImageValues>,
-  customWrap: HTMLElement | null,
-  layoutOpacityWrap: HTMLElement | null,
-): void {
-  customWrap?.classList.toggle('fn__none', values['customimage-fill-mode'] !== 'custom');
-  layoutOpacityWrap?.classList.toggle('fn__none', values['customimage-zlevel'] !== 'backdrop');
 }
 let neoFeatureActive = false;
 function applyCustomImageCss(config?: CustomImageSource | null): void {
@@ -254,7 +229,7 @@ function getCurrentPresetName(config: Config, mode: ThemeMode): string {
   const selected = config[`customimage-preset-current-${mode}`] ?? '';
   return Object.prototype.hasOwnProperty.call(presets, selected) ? selected : '';
 }
-function getValues(config: Config, mode: ThemeMode): CustomImageValues {
+function readConfig(config: Config, mode: ThemeMode): CustomImageValues {
   const presets = config[`customimage-presets-${mode}`] ?? {};
   return normalizeCustomImageValues(presets[getCurrentPresetName(config, mode)]);
 }
@@ -332,7 +307,7 @@ function textFieldHTML(i18n: Record<string, string>, id: string, i18nKey: string
   </label>`;
 }
 function effectSelectHTML(i18n: Record<string, string>, id: string, i18nKey: string): string {
-  const defaultValue = defaultCustomImageValues['customimage-effect'];
+  const defaultValue = defaultConfig['customimage-effect'];
   const opts = ['normal', 'multiply', 'luminosity', 'screen', 'color', 'overlay', 'soft-light', 'color-burn', 'color-dodge']
     .map(v => `<option value="${v}"${v === defaultValue ? ' selected' : ''}>${t(i18n, `customimageEffect${v.charAt(0).toUpperCase() + v.slice(1).replace(/-(\w)/g, (_, c) => c.toUpperCase())}`)}</option>`)
     .join('');
@@ -346,7 +321,7 @@ function effectSelectHTML(i18n: Record<string, string>, id: string, i18nKey: str
   </label>`;
 }
 function blendModeSelectHTML(i18n: Record<string, string>, id: string, i18nKey: string): string {
-  const defaultValue = defaultCustomImageValues['customimage-background-blend-mode'];
+  const defaultValue = defaultConfig['customimage-background-blend-mode'];
   const opts = ['normal', 'multiply', 'screen', 'overlay', 'darken', 'lighten', 'color-dodge', 'color-burn', 'hard-light', 'soft-light', 'difference', 'exclusion', 'hue', 'saturation', 'color', 'luminosity']
     .map(v => `<option value="${v}"${v === defaultValue ? ' selected' : ''}>${t(i18n, `customimageBackgroundBlendMode${v.charAt(0).toUpperCase() + v.slice(1).replace(/-(\w)/g, (_, c) => c.toUpperCase())}`)}</option>`)
     .join('');
@@ -360,7 +335,7 @@ function blendModeSelectHTML(i18n: Record<string, string>, id: string, i18nKey: 
   </label>`;
 }
 function zlevelSelectHTML(i18n: Record<string, string>, id: string, i18nKey: string): string {
-  const defaultValue = defaultCustomImageValues['customimage-zlevel'];
+  const defaultValue = defaultConfig['customimage-zlevel'];
   const opts = ['backdrop', 'content', 'topmost']
     .map(v => `<option value="${v}"${v === defaultValue ? ' selected' : ''}>${t(i18n, `customimageZLevel${v.charAt(0).toUpperCase() + v.slice(1)}`)}</option>`)
     .join('');
@@ -378,7 +353,7 @@ function zlevelSelectHTML(i18n: Record<string, string>, id: string, i18nKey: str
   </div>`;
 }
 function fillModeSelectHTML(i18n: Record<string, string>, id: string, i18nKey: string): string {
-  const defaultValue = defaultCustomImageValues['customimage-fill-mode'];
+  const defaultValue = defaultConfig['customimage-fill-mode'];
   const opts = ['scale', 'tile', 'custom']
     .map(v => `<option value="${v}"${v === defaultValue ? ' selected' : ''}>${t(i18n, `customimageFillMode${v.charAt(0).toUpperCase() + v.slice(1)}`)}</option>`)
     .join('');
@@ -400,7 +375,7 @@ function fillModeSelectHTML(i18n: Record<string, string>, id: string, i18nKey: s
         </div>
         <span class="fn__space"></span>
         <select class="b3-select fn__flex-center fn__size200" id="neo-customimage-fill-unit">
-          ${['px', '%', 'em', 'rem', 'vh', 'vw'].map(unit => `<option value="${unit}"${unit === defaultCustomImageValues['customimage-fill-unit'] ? ' selected' : ''}>${unit}</option>`).join('')}
+          ${['px', '%', 'em', 'rem', 'vh', 'vw'].map(unit => `<option value="${unit}"${unit === defaultConfig['customimage-fill-unit'] ? ' selected' : ''}>${unit}</option>`).join('')}
         </select>
       </div>
       <div class="fn__hr--small"></div>
@@ -409,7 +384,7 @@ function fillModeSelectHTML(i18n: Record<string, string>, id: string, i18nKey: s
           <div class="b3-label__text">${t(i18n, 'customimageCustomFillWidth')}</div>
         </div>
         <span class="fn__space"></span>
-        <input class="b3-text-field fn__flex-center fn__size200" type="number" min="1" step="1" value="${defaultCustomImageValues['customimage-fill-width']}" id="neo-customimage-fill-width">
+        <input class="b3-text-field fn__flex-center fn__size200" type="number" min="1" step="1" value="${defaultConfig['customimage-fill-width']}" id="neo-customimage-fill-width">
       </div>
       <div class="fn__hr--small"></div>
       <div class="fn__flex config-wrap">
@@ -417,7 +392,7 @@ function fillModeSelectHTML(i18n: Record<string, string>, id: string, i18nKey: s
           <div class="b3-label__text">${t(i18n, 'customimageCustomFillHeight')}</div>
         </div>
         <span class="fn__space"></span>
-        <input class="b3-text-field fn__flex-center fn__size200" type="number" min="1" step="1" value="${defaultCustomImageValues['customimage-fill-height']}" id="neo-customimage-fill-height">
+        <input class="b3-text-field fn__flex-center fn__size200" type="number" min="1" step="1" value="${defaultConfig['customimage-fill-height']}" id="neo-customimage-fill-height">
       </div>
       <div class="fn__hr--small"></div>
       <div class="fn__flex config-wrap">
@@ -425,7 +400,7 @@ function fillModeSelectHTML(i18n: Record<string, string>, id: string, i18nKey: s
           <div class="b3-label__text">${t(i18n, 'customimageCustomFillRepeat')}</div>
         </div>
         <span class="fn__space"></span>
-        <input class="b3-switch fn__flex-center" type="checkbox" id="neo-customimage-fill-repeat"${defaultCustomImageValues['customimage-fill-repeat'] === 'true' ? ' checked' : ''}>
+        <input class="b3-switch fn__flex-center" type="checkbox" id="neo-customimage-fill-repeat"${defaultConfig['customimage-fill-repeat'] === 'true' ? ' checked' : ''}>
       </div>
     </div>
   </div>`;
@@ -525,9 +500,8 @@ export async function showCustomImageSettings(): Promise<void> {
   const currentKey = mode === 'dark' ? 'customimage-preset-current-dark' : 'customimage-preset-current-light';
   const { i18n } = plugin;
   let presets = config[presetsKey] ?? {};
-  let selected = config[currentKey] ?? '';
-  if (!Object.prototype.hasOwnProperty.call(presets, selected)) selected = '';
-  let savedValues = getValues(config, mode);
+  let selected = getCurrentPresetName(config, mode);
+  let initialConfig = readConfig(config, mode);
   let saving = false;
   let pickingAsset = false;
   let presetMenu: ReturnType<typeof openSearchableMenu> | null = null;
@@ -537,18 +511,17 @@ export async function showCustomImageSettings(): Promise<void> {
   }
   const dialog = new Dialog({
     scope: 'texture',
-    title: `<div class="fn__flex">
-      <div class="fn__ellipsis">${i18n.customimageSettings}</div>
-      <span class="fn__space"></span>
-      <button class="b3-button b3-button--small fn__flex-center" id="neo-customimage-reset-preset">${i18n.customimageResetPreset}</button>
-    </div>`,
+    title: buildSettingsTitle(i18n.customimageSettings, i18n.settingsResetDefault, 'neo-customimage-reset-preset'),
     content: buildSettingsHTML(i18n, mode),
     destroyCallback: () => {
       presetMenu?.close();
-      if (canPreview() && hasUnsavedChanges()) applyCustomImageCss(getValues(getConfig(), mode));
+      if (canPreview() && hasUnsavedChanges()) applyCustomImageCss(readConfig(getConfig(), mode));
     },
   });
   dialog.element.classList.add('neo-settings-dialog');
+  const resetButton = dialog.element.querySelector<HTMLButtonElement>('#neo-customimage-reset-preset')!;
+  const cancelButton = dialog.element.querySelector<HTMLButtonElement>('#neo-customimage-cancel')!;
+  const confirmButton = dialog.element.querySelector<HTMLButtonElement>('#neo-customimage-confirm')!;
   const presetButton = dialog.element.querySelector<HTMLButtonElement>('#neo-customimage-preset-select')!;
   const updateButton = dialog.element.querySelector<HTMLButtonElement>('#neo-customimage-update-preset')!;
   const assetButton = dialog.element.querySelector<HTMLButtonElement>('#neo-customimage-asset')!;
@@ -558,9 +531,15 @@ export async function showCustomImageSettings(): Promise<void> {
     input: dialog.element.querySelector('#' + f.inputId) as CustomImageInput | null,
     tooltip: f.tooltipId ? dialog.element.querySelector('#' + f.tooltipId) as HTMLElement | null : null,
   }));
-  const btn = (id: string) => dialog.element.querySelector(id) as HTMLButtonElement | null;
+  function getFormValues(): CustomImageValues {
+    const source: CustomImageSource = {};
+    for (const { field, input } of fieldDom) {
+      if (input) source[field.configKey] = readInputValue(input);
+    }
+    return normalizeCustomImageValues(source);
+  }
   const buildPresetFromDom = (): Partial<CustomImageValues> => {
-    const preset: Partial<CustomImageValues> = readFieldDomValues(fieldDom);
+    const preset: Partial<CustomImageValues> = getFormValues();
     if (preset['customimage-fill-mode'] !== 'custom') {
       delete preset['customimage-fill-width'];
       delete preset['customimage-fill-height'];
@@ -571,7 +550,7 @@ export async function showCustomImageSettings(): Promise<void> {
   };
   function hasUnsavedChanges(): boolean {
     const preset = buildPresetFromDom();
-    return fieldDefs.some(({ configKey }) => preset[configKey] !== undefined && preset[configKey] !== savedValues[configKey]);
+    return fieldDefs.some(({ configKey }) => preset[configKey] !== undefined && preset[configKey] !== initialConfig[configKey]);
   }
   function updateButtonState(): void {
     updateButton.disabled = saving || !selected || !hasUnsavedChanges();
@@ -584,19 +563,22 @@ export async function showCustomImageSettings(): Promise<void> {
   const updateLayoutOpacityVisibility = (level: string): void => {
     layoutOpacityWrap?.classList.toggle('fn__none', level !== 'backdrop');
   };
-  const setFormValues = (source?: CustomImageSource | null, updatePreview = false): CustomImageValues => {
-    const values = writeFieldDomValues(fieldDom, source);
-    syncConditionalVisibility(values, customFillWrap, layoutOpacityWrap);
+  function setFormValues(values: CustomImageValues, updatePreview = false): void {
+    for (const { field, input, tooltip } of fieldDom) {
+      if (!input) continue;
+      const value = values[field.configKey];
+      writeInputValue(input, value);
+      if (tooltip) tooltip.setAttribute('aria-label', value + field.tooltipSuffix);
+    }
+    updateFillCustomVisibility(values['customimage-fill-mode']);
+    updateLayoutOpacityVisibility(values['customimage-zlevel']);
     updateButtonState();
     if (updatePreview && canPreview()) applyCustomImageCss(values);
-    return values;
-  };
+  }
   function updatePresetButton(): void {
     presetButton.value = selected;
     presetButton.textContent = selected || '\u00a0';
-    updateButtonState();
   }
-  updatePresetButton();
   async function persist(nextPresets: Record<string, CustomImageSource>, name: string, preserveDraft = false): Promise<ConfigSaveResult> {
     if (!isCurrent() || !dialog.element.isConnected) {
       dialog.destroyImmediately();
@@ -622,10 +604,10 @@ export async function showCustomImageSettings(): Promise<void> {
       config = { ...config, ...patch };
       presets = nextPresets;
       selected = name;
-      savedValues = getValues(config, mode);
+      initialConfig = readConfig(config, mode);
       updatePresetButton();
       if (!preserveDraft) {
-        setFormValues(savedValues, true);
+        setFormValues(initialConfig, true);
       }
       return result;
     } catch {
@@ -639,10 +621,11 @@ export async function showCustomImageSettings(): Promise<void> {
       }
     }
   }
-  setFormValues(savedValues);
+  setFormValues(initialConfig);
+  updatePresetButton();
   const applyCssFromDom = (): void => {
     if (!canPreview()) return;
-    applyCustomImageCss(readFieldDomValues(fieldDom));
+    applyCustomImageCss(getFormValues());
   };
   for (const { field, input, tooltip } of fieldDom) {
     if (!input) continue;
@@ -680,12 +663,9 @@ export async function showCustomImageSettings(): Promise<void> {
     }
   }
   assetButton.addEventListener('click', handleAssetClick);
-  const resetFormToDefaults = (): void => {
-    const currentValues = readFieldDomValues(fieldDom);
-    setFormValues({ 'customimage-info': currentValues['customimage-info'] }, true);
-  };
-  btn('#neo-customimage-reset-preset')?.addEventListener('click', () => {
-    resetFormToDefaults();
+  resetButton.addEventListener('click', () => {
+    if (!isCurrent() || !dialog.element.isConnected || saving || pickingAsset || closePromptOpen) return;
+    setFormValues({ ...defaultConfig, 'customimage-info': getFormValues()['customimage-info'] }, true);
   });
   dialog.element.querySelectorAll<HTMLElement>('[data-tip-key]').forEach(btnEl => {
     btnEl.addEventListener('click', () => {
@@ -713,7 +693,7 @@ export async function showCustomImageSettings(): Promise<void> {
         if (discard) originalDestroy();
       });
   };
-  dialog.element.querySelector('#neo-customimage-cancel')?.addEventListener('click', () => dialog.destroy());
+  cancelButton.addEventListener('click', () => dialog.destroy());
   async function updatePreset(closeDialog = false): Promise<void> {
     if (!isCurrent() || !dialog.element.isConnected) {
       dialog.destroyImmediately();
@@ -734,7 +714,7 @@ export async function showCustomImageSettings(): Promise<void> {
   updateButton.addEventListener('click', () => {
     if (!updateButton.disabled) void updatePreset();
   });
-  dialog.element.querySelector('#neo-customimage-confirm')?.addEventListener('click', () => {
+  confirmButton.addEventListener('click', () => {
     void updatePreset(true);
   });
   presetButton.addEventListener('click', () => {

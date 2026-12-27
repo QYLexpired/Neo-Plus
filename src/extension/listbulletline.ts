@@ -1,18 +1,28 @@
-import { saveConfig, loadConfig, getConfig } from '../main/data';
+import { saveConfig, loadConfig, getConfig, type Config } from '../main/data';
 import { ensureCss, removeCss } from '../modules/cssloader';
 import { featureCss } from '../modules/csschunks';
 import { getEffectiveSelectionRange } from '../modules/getselection';
 import { fetchListener } from '../modules/fetchmonitor';
 import { createNeoLifecycleGuard } from '../main/lifecycle';
 import { getPlugin } from '../main/context';
-import { Dialog } from '../modules/dialog';
+import { buildSettingsTitle, Dialog } from '../modules/dialog';
 let selectionChangeHandler: (() => void) | null = null;
 let clickHandler: ((event: MouseEvent) => void) | null = null;
 let updateFrame: number | null = null;
 let refreshFrame: number | null = null;
 let pendingClickTarget: HTMLElement | null = null;
 let lastMarkedItems: Set<HTMLElement> = new Set();
-let drawOn = true;
+const defaultConfig = {
+  'listbulletline-draw': true,
+} satisfies Config;
+type ModuleConfig = Required<Pick<Config, keyof typeof defaultConfig>>;
+function readConfig(config: Partial<Record<keyof ModuleConfig, unknown>>): ModuleConfig {
+  return {
+    'listbulletline-draw': typeof config['listbulletline-draw'] === 'boolean'
+      ? config['listbulletline-draw'] : defaultConfig['listbulletline-draw'],
+  };
+}
+let drawOn: boolean = defaultConfig['listbulletline-draw'];
 let neoFeatureActive = false;
 let configRevision = 0;
 function applyDrawClass(): void {
@@ -218,7 +228,7 @@ export function initListBulletLine(): Promise<void> {
   return loadConfig().then(() => {
     if (!isCurrent()) return;
     const config = getConfig();
-    drawOn = config['listbulletline-draw'] !== false;
+    drawOn = readConfig(config)['listbulletline-draw'];
     if (neoFeatureActive) {
       applyDrawClass();
     } else if (revision === configRevision && config['listbulletline'] === true) {
@@ -265,24 +275,39 @@ export async function showListBulletLineSettings(): Promise<void> {
   const isCurrent = createNeoLifecycleGuard();
   await loadConfig();
   if (!isCurrent()) return;
-  const config = getConfig();
-  const initialDrawOn = config['listbulletline-draw'] !== false;
+  const initialConfig = readConfig(getConfig());
   const dialog = new Dialog({
-    title: plugin.i18n.listBulletLineSettings,
+    title: buildSettingsTitle(plugin.i18n.listBulletLineSettings, plugin.i18n.settingsResetDefault, 'neo-listbulletline-reset-default'),
     content: buildSettingsHTML(plugin.i18n),
   });
   dialog.element.classList.add('neo-settings-dialog');
-  const drawCheckbox = dialog.element.querySelector<HTMLInputElement>('#neo-listbulletline-draw');
-  if (drawCheckbox) drawCheckbox.checked = initialDrawOn;
-  dialog.element.querySelector('#neo-listbulletline-cancel')?.addEventListener('click', () => dialog.destroy());
-  dialog.element.querySelector('#neo-listbulletline-confirm')?.addEventListener('click', () => {
+  const drawSwitch = dialog.element.querySelector<HTMLInputElement>('#neo-listbulletline-draw')!;
+  const resetButton = dialog.element.querySelector<HTMLButtonElement>('#neo-listbulletline-reset-default')!;
+  const cancelButton = dialog.element.querySelector<HTMLButtonElement>('#neo-listbulletline-cancel')!;
+  const confirmButton = dialog.element.querySelector<HTMLButtonElement>('#neo-listbulletline-confirm')!;
+  function setFormValues(config: ModuleConfig): void {
+    drawSwitch.checked = config['listbulletline-draw'];
+  }
+  function getFormValues(): ModuleConfig {
+    return readConfig({
+      'listbulletline-draw': drawSwitch.checked,
+    });
+  }
+  setFormValues(initialConfig);
+  resetButton.addEventListener('click', () => {
+    if (!isCurrent() || !dialog.element.isConnected) return;
+    setFormValues(defaultConfig);
+  });
+  cancelButton.addEventListener('click', () => dialog.destroy());
+  confirmButton.addEventListener('click', () => {
     if (!isCurrent() || !dialog.element.isConnected) {
       dialog.destroy();
       return;
     }
-    if (drawCheckbox && drawCheckbox.checked !== initialDrawOn) {
-      drawOn = drawCheckbox.checked;
-      saveConfig({ 'listbulletline-draw': drawOn });
+    const nextConfig = getFormValues();
+    if (nextConfig['listbulletline-draw'] !== initialConfig['listbulletline-draw']) {
+      saveConfig(nextConfig);
+      drawOn = nextConfig['listbulletline-draw'];
       if (neoFeatureActive) applyDrawClass();
     }
     dialog.destroy();

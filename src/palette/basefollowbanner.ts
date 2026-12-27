@@ -1,16 +1,23 @@
-import type { Config } from '../main/data';
 import { getColor, getSwatches } from 'colorthief';
-import { loadConfig, getConfig, saveConfig } from '../main/data';
+import { saveConfig, loadConfig, getConfig, type Config } from '../main/data';
 import { getPlugin } from '../main/context';
 import { createNeoLifecycleGuard } from '../main/lifecycle';
-import { Dialog } from '../modules/dialog';
+import { buildSettingsTitle, Dialog } from '../modules/dialog';
 import { fetchListener } from '../modules/fetchmonitor';
 import { isMobile } from '../modules/env';
 type ColorStyle = NonNullable<Config['basefollowbanner-colorstyle']>;
-let colorStyle: ColorStyle = 'default';
-function normalizeColorStyle(value: unknown): ColorStyle {
-  return value === 'vivid' ? 'vivid' : 'default';
+const colorStyleOptions = ['default', 'vivid'] as const;
+const defaultConfig = {
+  'basefollowbanner-colorstyle': 'default',
+} satisfies Config;
+type ModuleConfig = Required<Pick<Config, keyof typeof defaultConfig>>;
+function readConfig(config: Partial<Record<keyof ModuleConfig, unknown>>): ModuleConfig {
+  return {
+    'basefollowbanner-colorstyle': colorStyleOptions.find(value => value === config['basefollowbanner-colorstyle'])
+      ?? defaultConfig['basefollowbanner-colorstyle'],
+  };
 }
+let colorStyle: ColorStyle = defaultConfig['basefollowbanner-colorstyle'];
 function applySettings(): void {
   lastValidHex = null;
   scheduleExtract(0);
@@ -322,7 +329,7 @@ function enableBaseFollowBanner(): void {
   scheduleExtract(500);
 }
 export function initBaseFollowBanner(config: Config): void {
-  colorStyle = normalizeColorStyle(config['basefollowbanner-colorstyle']);
+  colorStyle = readConfig(config)['basefollowbanner-colorstyle'];
   if (neoFeatureActive) {
     applySettings();
   } else {
@@ -342,10 +349,10 @@ export async function showBaseFollowBannerSettings(): Promise<void> {
   if (!plugin) return;
   await loadConfig();
   if (!isCurrent()) return;
-  const initialColorStyle = normalizeColorStyle(getConfig()['basefollowbanner-colorstyle']);
   const { i18n } = plugin;
+  const initialConfig = readConfig(getConfig());
   const dialog = new Dialog({
-    title: i18n.basefollowbannerSettings,
+    title: buildSettingsTitle(i18n.basefollowbannerSettings, i18n.settingsResetDefault, 'neo-basefollowbanner-reset-default'),
     content: `<div class="b3-dialog__content">
       <div class="config__tab-container">
         <div class="config-group">
@@ -357,8 +364,9 @@ export async function showBaseFollowBannerSettings(): Promise<void> {
               </div>
               <span class="fn__space"></span>
               <select class="b3-select fn__flex-center fn__size200" id="neo-basefollowbanner-colorstyle">
-                <option value="default">${i18n.basefollowbannerColorStyleDefault}</option>
-                <option value="vivid">${i18n.basefollowbannerColorStyleVivid}</option>
+                ${colorStyleOptions.map(value =>
+                `<option value="${value}">${i18n[`basefollowbannerColorStyle${value.charAt(0).toUpperCase() + value.slice(1)}`]}</option>`
+              ).join('')}
               </select>
             </label>
           </div>
@@ -372,18 +380,33 @@ export async function showBaseFollowBannerSettings(): Promise<void> {
     </div>`,
   });
   dialog.element.classList.add('neo-settings-dialog');
-  const styleSelect = dialog.element.querySelector<HTMLSelectElement>('#neo-basefollowbanner-colorstyle')!;
-  styleSelect.value = initialColorStyle;
-  dialog.element.querySelector('#neo-basefollowbanner-cancel')?.addEventListener('click', () => dialog.destroy());
-  dialog.element.querySelector('#neo-basefollowbanner-confirm')?.addEventListener('click', () => {
+  const colorStyleSelect = dialog.element.querySelector<HTMLSelectElement>('#neo-basefollowbanner-colorstyle')!;
+  const resetButton = dialog.element.querySelector<HTMLButtonElement>('#neo-basefollowbanner-reset-default')!;
+  const cancelButton = dialog.element.querySelector<HTMLButtonElement>('#neo-basefollowbanner-cancel')!;
+  const confirmButton = dialog.element.querySelector<HTMLButtonElement>('#neo-basefollowbanner-confirm')!;
+  function setFormValues(config: ModuleConfig): void {
+    colorStyleSelect.value = config['basefollowbanner-colorstyle'];
+  }
+  function getFormValues(): ModuleConfig {
+    return readConfig({
+      'basefollowbanner-colorstyle': colorStyleSelect.value,
+    });
+  }
+  setFormValues(initialConfig);
+  resetButton.addEventListener('click', () => {
+    if (!isCurrent() || !dialog.element.isConnected) return;
+    setFormValues(defaultConfig);
+  });
+  cancelButton.addEventListener('click', () => dialog.destroy());
+  confirmButton.addEventListener('click', () => {
     if (!isCurrent() || !dialog.element.isConnected) {
       dialog.destroy();
       return;
     }
-    const nextColorStyle = normalizeColorStyle(styleSelect.value);
-    if (nextColorStyle !== initialColorStyle) {
-      colorStyle = nextColorStyle;
-      saveConfig({ 'basefollowbanner-colorstyle': colorStyle });
+    const nextConfig = getFormValues();
+    if (nextConfig['basefollowbanner-colorstyle'] !== initialConfig['basefollowbanner-colorstyle']) {
+      saveConfig(nextConfig);
+      colorStyle = nextConfig['basefollowbanner-colorstyle'];
       if (neoFeatureActive) applySettings();
     }
     dialog.destroy();

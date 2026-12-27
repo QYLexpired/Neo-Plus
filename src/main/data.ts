@@ -91,8 +91,8 @@ export interface Config extends Partial<Record<(typeof booleanConfigKeys)[number
   'smoothcaret-ease-duration'?: number;
   'smoothcaret-ease-curve'?: [number, number, number, number];
   'smoothcaret-shape'?: 'bar' | 'block' | 'underline';
-  'smoothcaret-style'?: 'default' | 'neon' | 'rainbow' | 'gilded';
-  'fluidcursor-trail-color'?: 'aurora' | 'ink' | 'rainbow' | 'neon' | 'gilded';
+  'smoothcaret-style'?: 'default' | 'aurora' | 'rainbow' | 'neon' | 'gilded';
+  'fluidcursor-trail-color'?: 'aurora' | 'ink' | 'rainbow' | 'neon' | 'gilded' | 'glass';
   'focusblockindicator-effect'?: 'vertical-line' | 'shadow' | 'outline' | 'background';
   'focusblockindicator-line-color'?: 'accent' | 'text';
   'focusblockindicator-disabled'?: Array<'table' | 'codeblock' | 'iframe' | 'htmlblock' | 'renderblock' | 'mindmap' | 'mathblock' | 'database' | 'widget' | 'videoblock' | 'audioblock' | 'customblock'>;

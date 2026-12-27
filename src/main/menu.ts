@@ -57,7 +57,7 @@ export function buildMenu(
   const isCurrent = createNeoLifecycleGuard();
   menu.addItem({
     id: 'neo-morepalettes-button',
-    icon: 'iconMore',
+    icon: 'iconNeoOtherSchemes',
     label: i18n.paletteMenuOtherSchemes,
     submenu: [
       {
@@ -305,7 +305,7 @@ export function buildMenu(
         },
         {
           id: 'neo-cardsearchlist-button',
-          icon: 'iconSearch',
+          icon: 'iconNeoCardSearchList',
           label: i18n.cardSearchList,
           click: () => {
             onCardSearchListClick();

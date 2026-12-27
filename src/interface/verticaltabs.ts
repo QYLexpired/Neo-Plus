@@ -3,7 +3,7 @@ import { ensureCss, removeCss } from '../modules/cssloader';
 import { featureCss } from '../modules/csschunks';
 import { saveConfig, loadConfig, getConfig, type Config } from '../main/data';
 import { fetchListener } from '../modules/fetchmonitor';
-import { Dialog } from '../modules/dialog';
+import { buildSettingsTitle, Dialog } from '../modules/dialog';
 import { getPlugin } from '../main/context';
 import { createNeoLifecycleGuard } from '../main/lifecycle';
 import { setHideToolbar } from './hidetoolbar';
@@ -20,19 +20,27 @@ interface ActiveResizeSession {
   pointerId: number;
 }
 let activeResizeSession: ActiveResizeSession | null = null;
-const defaultWidth = 150;
 const minWidth = 100;
 const maxWidth = 400;
-function clampWidth(value: number): number {
-  return Number.isFinite(value) ? Math.max(minWidth, Math.min(maxWidth, Math.round(value))) : defaultWidth;
+const modeOptions = ['topLeftOnly', 'all'] as const;
+const defaultConfig = {
+  'verticaltabs-mode': 'topLeftOnly',
+  'verticaltabs-width': 150,
+} satisfies Config;
+type ModuleConfig = Required<Pick<Config, keyof typeof defaultConfig>>;
+function readConfig(config: Partial<Record<keyof ModuleConfig, unknown>>): ModuleConfig {
+  const width = config['verticaltabs-width'];
+  return {
+    'verticaltabs-mode': modeOptions.find(value => value === config['verticaltabs-mode'])
+      ?? defaultConfig['verticaltabs-mode'],
+    'verticaltabs-width': typeof width === 'number' && Number.isFinite(width)
+      ? Math.max(minWidth, Math.min(maxWidth, Math.round(width))) : defaultConfig['verticaltabs-width'],
+  };
 }
-function readConfigWidth(config: Config): number | null {
-  const raw = config['verticaltabs-width'];
-  return typeof raw === 'number' && Number.isFinite(raw) ? clampWidth(raw) : null;
-}
-let topLeftOnlyLastWidth: number | null = null;
+const defaultWidth = defaultConfig['verticaltabs-width'];
 let configWidth: number | null = null;
-let currentMode: 'topLeftOnly' | 'all' = 'topLeftOnly';
+let topLeftOnlyLastWidth: number | null = null;
+let currentMode: 'topLeftOnly' | 'all' = defaultConfig['verticaltabs-mode'];
 const wndSelector = '.layout__center [data-type="wnd"]';
 function finishActiveResize(commitWidth: boolean): void {
   const session = activeResizeSession;
@@ -47,8 +55,10 @@ function finishActiveResize(commitWidth: boolean): void {
   }
 }
 function applyVerticalTabsConfig(config: Config): boolean {
-  const width = readConfigWidth(config);
-  const mode = config['verticaltabs-mode'] === 'all' ? 'all' : 'topLeftOnly';
+  const values = readConfig(config);
+  const raw = config['verticaltabs-width'];
+  const width = typeof raw === 'number' && Number.isFinite(raw) ? values['verticaltabs-width'] : null;
+  const mode = values['verticaltabs-mode'];
   if (width === configWidth && mode === currentMode) return false;
   finishActiveResize(false);
   configWidth = width;
@@ -199,10 +209,7 @@ function destroyResizeHandle(): void {
     dblClickHandler = null;
   }
 }
-function buildSettingsHTML(i18n: Record<string, string>, width: number): string {
-  const modeOptions = ['topLeftOnly', 'all']
-    .map(v => `<option value="${v}">${i18n[`verticaltabsMode${v.charAt(0).toUpperCase() + v.slice(1)}`]}</option>`)
-    .join('');
+function buildSettingsHTML(i18n: Record<string, string>): string {
   return `<div class="b3-dialog__content">
     <div class="config__tab-container">
       <div class="config-group">
@@ -214,7 +221,9 @@ function buildSettingsHTML(i18n: Record<string, string>, width: number): string 
             </div>
             <span class="fn__space"></span>
             <select class="b3-select fn__flex-center fn__size200" id="neo-verticaltabs-mode">
-              ${modeOptions}
+              ${modeOptions.map(value =>
+                `<option value="${value}">${i18n[`verticaltabsMode${value.charAt(0).toUpperCase() + value.slice(1)}`]}</option>`
+              ).join('')}
             </select>
           </label>
           <label class="fn__flex b3-label config-item">
@@ -223,8 +232,8 @@ function buildSettingsHTML(i18n: Record<string, string>, width: number): string 
               <div class="b3-label__text">${i18n.verticaltabsWidthTip}</div>
             </div>
             <span class="fn__space"></span>
-            <div class="b3-tooltips b3-tooltips__n fn__flex-center" id="neo-verticaltabs-width-tooltip" aria-label="${width}px">
-              <input class="b3-slider fn__size200" id="neo-verticaltabs-width" max="${maxWidth}" min="${minWidth}" step="1" type="range" value="${width}">
+            <div class="b3-tooltips b3-tooltips__n fn__flex-center" id="neo-verticaltabs-width-tooltip">
+              <input class="b3-slider fn__size200" id="neo-verticaltabs-width" min="${minWidth}" max="${maxWidth}" type="range">
             </div>
           </label>
         </div>
@@ -243,66 +252,69 @@ export async function showVerticalTabsSettings(): Promise<void> {
   const isCurrent = createNeoLifecycleGuard();
   await loadConfig();
   if (!isCurrent()) return;
-  const config = getConfig();
-  const initialMode = config['verticaltabs-mode'] === 'all' ? 'all' : 'topLeftOnly';
-  const initialConfigWidth = readConfigWidth(config);
+  const initialConfig = readConfig(getConfig());
   const dialog = new Dialog({
-    title: plugin.i18n.verticaltabsSettings,
-    content: buildSettingsHTML(plugin.i18n, initialConfigWidth ?? defaultWidth),
+    title: buildSettingsTitle(plugin.i18n.verticaltabsSettings, plugin.i18n.settingsResetDefault, 'neo-verticaltabs-reset-default'),
+    content: buildSettingsHTML(plugin.i18n),
   });
   dialog.element.classList.add('neo-settings-dialog');
-  const modeSelect = dialog.element.querySelector('#neo-verticaltabs-mode') as HTMLSelectElement;
-  if (modeSelect) modeSelect.value = initialMode;
-  const widthSlider = dialog.element.querySelector('#neo-verticaltabs-width') as HTMLInputElement;
-  const widthTooltip = dialog.element.querySelector('#neo-verticaltabs-width-tooltip') as HTMLElement;
-  if (widthSlider) {
-    widthSlider.value = String(initialConfigWidth ?? defaultWidth);
-    widthTooltip?.setAttribute('aria-label', `${widthSlider.value}px`);
-    widthSlider.addEventListener('input', () => {
-      if (widthTooltip) widthTooltip.setAttribute('aria-label', `${widthSlider.value}px`);
+  const modeSelect = dialog.element.querySelector<HTMLSelectElement>('#neo-verticaltabs-mode')!;
+  const widthSlider = dialog.element.querySelector<HTMLInputElement>('#neo-verticaltabs-width')!;
+  const tooltip = dialog.element.querySelector<HTMLElement>('#neo-verticaltabs-width-tooltip')!;
+  const resetButton = dialog.element.querySelector<HTMLButtonElement>('#neo-verticaltabs-reset-default')!;
+  const cancelButton = dialog.element.querySelector<HTMLButtonElement>('#neo-verticaltabs-cancel')!;
+  const confirmButton = dialog.element.querySelector<HTMLButtonElement>('#neo-verticaltabs-confirm')!;
+  const updateTooltip = (): void => {
+    tooltip.setAttribute('aria-label', `${widthSlider.value}px`);
+  };
+  widthSlider.addEventListener('input', updateTooltip);
+  function setFormValues(config: ModuleConfig): void {
+    modeSelect.value = config['verticaltabs-mode'];
+    widthSlider.value = String(config['verticaltabs-width']);
+    updateTooltip();
+  }
+  function getFormValues(): ModuleConfig {
+    return readConfig({
+      'verticaltabs-mode': modeSelect.value,
+      'verticaltabs-width': widthSlider.valueAsNumber,
     });
   }
-  dialog.element.querySelector('#neo-verticaltabs-cancel')?.addEventListener('click', () => dialog.destroy());
-  dialog.element.querySelector('#neo-verticaltabs-confirm')?.addEventListener('click', () => {
+  setFormValues(initialConfig);
+  resetButton.addEventListener('click', () => {
+    if (!isCurrent() || !dialog.element.isConnected) return;
+    setFormValues(defaultConfig);
+  });
+  cancelButton.addEventListener('click', () => dialog.destroy());
+  confirmButton.addEventListener('click', () => {
     if (!isCurrent() || !dialog.element.isConnected) {
       dialog.destroy();
       return;
     }
-    if (modeSelect) {
-      const newMode = modeSelect.value === 'all' ? 'all' : 'topLeftOnly';
-      if (newMode !== initialMode) {
-        if (neoFeatureActive) {
-          queryWnds().forEach((wnd) => {
+    const nextConfig = getFormValues();
+    const patch: Partial<ModuleConfig> = { ...nextConfig };
+    for (const key of Object.keys(nextConfig) as (keyof ModuleConfig)[]) {
+      if (nextConfig[key] === initialConfig[key]) delete patch[key];
+    }
+    if (Object.keys(patch).length > 0) {
+      saveConfig(patch);
+      const mode = patch['verticaltabs-mode'];
+      const width = patch['verticaltabs-width'];
+      topLeftOnlyLastWidth = null;
+      if (mode !== undefined) currentMode = mode;
+      if (width !== undefined) configWidth = width;
+      if (neoFeatureActive) {
+        if (mode !== undefined) {
+          queryWnds().forEach(wnd => {
             const firstFlex = wnd.querySelector<HTMLElement>('.fn__flex:first-child');
             if (firstFlex) firstFlex.style.width = '';
           });
         }
-        topLeftOnlyLastWidth = null;
-        currentMode = newMode;
-        saveConfig({ 'verticaltabs-mode': newMode });
-        if (neoFeatureActive) {
-          doUpdate();
-        }
-      }
-    }
-    if (widthSlider) {
-      const newWidth = clampWidth(Number(widthSlider.value));
-      const currentWidth = initialConfigWidth ?? defaultWidth;
-      if (newWidth !== currentWidth) {
-        configWidth = newWidth;
-        topLeftOnlyLastWidth = null;
-        saveConfig({ 'verticaltabs-width': newWidth });
-        if (neoFeatureActive) {
-          if (currentMode === 'all') {
-            queryWnds().forEach((wnd) => {
-              const firstFlex = wnd.querySelector<HTMLElement>('.fn__flex:first-child');
-              if (firstFlex && !firstFlex.classList.contains('fn__none')) {
-                firstFlex.style.width = `${newWidth}px`;
-              }
-            });
-          } else {
-            doUpdate();
-          }
+        if (mode !== undefined || currentMode === 'topLeftOnly') doUpdate();
+        if (width !== undefined && currentMode === 'all') {
+          queryWnds().forEach(wnd => {
+            const firstFlex = wnd.querySelector<HTMLElement>('.fn__flex:first-child');
+            if (firstFlex && !firstFlex.classList.contains('fn__none')) firstFlex.style.width = `${width}px`;
+          });
         }
       }
     }

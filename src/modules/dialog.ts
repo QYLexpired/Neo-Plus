@@ -4,6 +4,16 @@ type DialogScope = 'palette' | 'texture';
 type DialogOptions = ConstructorParameters<typeof SiyuanDialog>[0] & { scope?: DialogScope };
 const dialogs = new Map<Dialog, DialogScope | undefined>();
 const scopeRevisions: Record<DialogScope, number> = { palette: 0, texture: 0 };
+export function buildSettingsTitle(title: string, resetLabel: string, resetId: string, extraActions = ''): string {
+  return `<div class="fn__flex">
+    <div class="fn__ellipsis">${title}</div>
+    <span class="fn__space"></span>
+    <button type="button" class="block__icon block__icon--show fn__flex-center ariaLabel" id="${resetId}" aria-label="${resetLabel}" style="flex:none">
+      <svg aria-hidden="true"><use xlink:href="#iconRefresh"></use></svg>
+    </button>
+    ${extraActions}
+  </div>`;
+}
 export function createDialogScopeGuard(scope: DialogScope): () => boolean {
   const isCurrent = createNeoLifecycleGuard();
   const revision = scopeRevisions[scope];
