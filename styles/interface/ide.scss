@@ -100,7 +100,7 @@
     #dockLeft,
     #dockRight {
         background-color: var(--_ide-dock-bg);
-        transition: display 0.45s var(--neo-ease-spring-3), background-color 0.05s;
+        transition: display 0.45s var(--neo-ease-spring-3), background-color 0.15s;
         //transition-behavior: allow-discrete;
         &:not(.dock--float) {
             position: relative;
