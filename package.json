@@ -10,13 +10,16 @@
     "release": "node scripts/release.js"
   },
   "dependencies": {
-    "esbuild": "^0.24.0",
     "colorthief": "^3.4.0",
+    "esbuild": "^0.24.0",
     "sass": "^1.80.0"
   },
   "devDependencies": {
     "@types/node": "^25.9.1",
     "archiver": "^7.0.1",
+    "postcss": "8.5.35",
+    "postcss-discard-duplicates": "8.0.4",
+    "postcss-merge-rules": "9.1.5",
     "typescript": "^6.0.3"
   }
 }

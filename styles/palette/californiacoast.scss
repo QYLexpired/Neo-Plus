@@ -1,7 +1,7 @@
 @use "manager" as *;
 .neo-palette-californiacoast {
     @include palette-common("[data-id=\"neo-palette-californiacoast-button\"]", "[data-id=\"neo-scheme-button\"]");
-    &.neo-mode-light {
+    @at-root .neo-mode-light#{&} {
         --b3-theme-base: #ff8a50;
         --b3-theme-accent: #0c9b9f;
         --b3-theme-background: #fff4d8;
@@ -11,7 +11,7 @@
         --_brutalism-ink: #172a32;
         --_brutalism-highlight: #ffba8a;
     }
-    &.neo-mode-dark {
+    @at-root .neo-mode-dark#{&} {
         --b3-theme-base: #ffb078;
         --b3-theme-accent: #ffb078;
         --b3-theme-background: #172a32;
@@ -20,7 +20,7 @@
         --neo-button-primary: #1d846e;
         --_brutalism-ink: black;
         --_brutalism-highlight: #7e604b;
-        &.neo-palette-invert {
+        @at-root .neo-palette-invert#{&} {
             --b3-theme-background: #223c45;
             --b3-theme-surface: #172a32;
             --b3-theme-on-background: #fff4d8;

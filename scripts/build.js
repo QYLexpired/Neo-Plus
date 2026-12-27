@@ -4,6 +4,13 @@ import { writeFileSync, unlinkSync, readdirSync } from 'fs';
 import { dirname, resolve } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { generatePaletteMaps } from './palette.js';
+import postcss from 'postcss';
+import discardDuplicates from 'postcss-discard-duplicates';
+import mergeRules from 'postcss-merge-rules';
+const processor = postcss([discardDuplicates(), mergeRules()]);
+function optimizeCss(css) {
+  return processor.process(css, { from: undefined }).css;
+}
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = resolve(__dirname, '..');
 const codegenEntry = resolve(__dirname, 'liquidglass.ts');
@@ -49,10 +56,13 @@ const baseCss = [
   compile(resolve(stylesDir, 'modules/_index.scss'), { style: 'compressed' }).css,
   compile(resolve(stylesDir, 'palette/_index.scss'), { style: 'compressed' }).css,
 ].join('');
-const chunkSource = `export const baseCss: string = ${JSON.stringify(baseCss)};
+function chunkSource(baseCss, featureCss) {
+  return `export const baseCss: string = ${JSON.stringify(baseCss)};
 export const featureCss: Record<string, string> = ${JSON.stringify(featureCss)};
 `;
-writeFileSync(resolve(root, 'src/modules/csschunks.ts'), chunkSource);
+}
+const chunksPath = resolve(root, 'src/modules/csschunks.ts');
+writeFileSync(chunksPath, chunkSource(baseCss, featureCss));
 writeFileSync(resolve(root, 'index.css'), '');
 console.log(`Build complete: ${Object.keys(featureCss).length} css chunks + base`);
 const tsEntry = resolve(root, 'src/index.ts');
@@ -60,6 +70,18 @@ const jsOut = resolve(root, 'index.js');
 await build({
   entryPoints: [tsEntry],
   outfile: jsOut,
+  plugins: [{
+    name: 'optimize-css',
+    setup(build) {
+      build.onLoad({ filter: /csschunks\.ts$/ }, ({ path }) => {
+        if (path !== chunksPath) return;
+        const features = Object.fromEntries(
+          Object.entries(featureCss).map(([key, css]) => [key, optimizeCss(css)]),
+        );
+        return { contents: chunkSource(optimizeCss(baseCss), features), loader: 'ts' };
+      });
+    },
+  }],
   bundle: true,
   format: 'cjs',
   platform: 'neutral',

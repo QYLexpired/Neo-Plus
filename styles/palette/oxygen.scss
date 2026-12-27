@@ -1,20 +1,20 @@
 @use "manager" as *;
 .neo-palette-oxygen {
     @include palette-common("[data-id=\"neo-palette-oxygen-button\"]", "[data-id=\"neo-scheme-button\"]");
-    &.neo-mode-light {
+    @at-root .neo-mode-light#{&} {
         --b3-theme-base: #d5895c;
         --b3-theme-accent: #d9774a;
         --b3-theme-background: #fdf6e3;
         --b3-theme-surface: #efebd4;
         --b3-theme-on-background: #5c6a72;
     }
-    &.neo-mode-dark {
+    @at-root .neo-mode-dark#{&} {
         --b3-theme-base: #efa685;
         --b3-theme-accent: #efa685;
         --b3-theme-background: #272e33;
         --b3-theme-surface: #364852;
         --b3-theme-on-background: #e2dac5;
-        &.neo-palette-invert {
+        @at-root .neo-palette-invert#{&} {
             --b3-theme-background: #364852;
             --b3-theme-surface: #272e33;
             --b3-theme-on-background: #f8efda;

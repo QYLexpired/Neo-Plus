@@ -1,20 +1,20 @@
 @use "manager" as *;
 .neo-palette-everbliss {
     @include palette-common("[data-id=\"neo-palette-everbliss-button\"]", "[data-id=\"neo-scheme-button\"]");
-    &.neo-mode-light {
+    @at-root .neo-mode-light#{&} {
         --b3-theme-base: #de6358;
         --b3-theme-accent: #f06255;
         --b3-theme-background: #fefaf0;
         --b3-theme-surface: #f4ebd2;
         --b3-theme-on-background: #4d3d5f;
     }
-    &.neo-mode-dark {
+    @at-root .neo-mode-dark#{&} {
         --b3-theme-base: #c5594a;
         --b3-theme-accent: #ff816f;
         --b3-theme-background: #17151c;
         --b3-theme-surface: #2d2935;
         --b3-theme-on-background: #e3c9b0;
-        &.neo-palette-invert {
+        @at-root .neo-palette-invert#{&} {
             --b3-theme-background: #2d2935;
             --b3-theme-surface: #17151c;
             --b3-theme-on-background: #efd8c2;

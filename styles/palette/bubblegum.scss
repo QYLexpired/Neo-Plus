@@ -1,7 +1,7 @@
 @use "manager" as *;
 .neo-palette-bubblegum {
     @include palette-common("[data-id=\"neo-palette-bubblegum-button\"]", "[data-id=\"neo-scheme-button\"]");
-    &.neo-mode-light {
+    @at-root .neo-mode-light#{&} {
         --b3-theme-base: #ff5fa2;
         --b3-theme-accent: #dc448d;
         --b3-theme-background: #fff7df;
@@ -11,7 +11,7 @@
         --_brutalism-ink: #322139;
         --_brutalism-highlight: #ffe696;
     }
-    &.neo-mode-dark {
+    @at-root .neo-mode-dark#{&} {
         --b3-theme-base: #ff8fbe;
         --b3-theme-accent: #ffa7cd;
         --b3-theme-background: #2b1d29;
@@ -20,7 +20,7 @@
         --neo-button-primary: #ccb76f;
         --_brutalism-ink: black;
         --_brutalism-highlight: #584966;
-        &.neo-palette-invert {
+        @at-root .neo-palette-invert#{&} {
             --b3-theme-background: #453044;
             --b3-theme-surface: #2b1d29;
             --b3-theme-on-background: #fff7df;

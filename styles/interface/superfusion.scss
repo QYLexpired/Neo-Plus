@@ -361,7 +361,7 @@ $svg-shadow: drop-shadow(0 0 0.5px var(--b3-theme-background));
     padding-top: var(--_superfusion-av-fixed-padding, 36px);
 }
 // 伪文档面包屑插件
-.og-fake-doc-breadcrumb-container.protyle-breadcrumb {
+.protyle-breadcrumb.og-fake-doc-breadcrumb-container {
     z-index: 4 !important;
     margin-bottom: -32px;
 }

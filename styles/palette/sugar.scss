@@ -1,7 +1,7 @@
 @use "manager" as *;
 .neo-palette-sugar {
     @include palette-common("[data-id=\"neo-palette-sugar-button\"]", "[data-id=\"neo-scheme-button\"]");
-    &.neo-mode-light {
+    @at-root .neo-mode-light#{&} {
         --b3-theme-base: #ea566b;
         --b3-theme-accent: #ea566b;
         --b3-theme-background: #f9f8f5;
@@ -11,7 +11,7 @@
         --neo-button-primary: #86b175;
         --neo-focus-color: #86b175;
     }
-    &.neo-mode-dark {
+    @at-root .neo-mode-dark#{&} {
         --b3-theme-base: #b64d5c;
         --b3-theme-accent: #ff7487;
         --b3-theme-background: #1f1d1c;
@@ -20,7 +20,7 @@
         --neo-switch-primary: #8fbf7d;
         --neo-button-primary: #8fbf7d;
         --neo-focus-color: #8fbf7d;
-        &.neo-palette-invert {
+        @at-root .neo-palette-invert#{&} {
             --b3-theme-background: #282625;
             --b3-theme-surface: #1f1d1c;
         }

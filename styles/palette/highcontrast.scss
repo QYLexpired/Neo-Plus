@@ -20,7 +20,7 @@
 }
 .neo-palette-highcontrast {
     @include palette-common("[data-id=\"neo-highcontrast-button\"]");
-    &.neo-mode-light {
+    @at-root .neo-mode-light#{&} {
         --_highcontrast-bg: oklch(from var(--b3-theme-base) calc(min(0.63, l) + 0.1 * var(--neo-brightness, 0)) calc(var(--neo-saturation, 2) * 0.03) h);
         --_highcontrast-on-bg: var(--b3-theme-background);
         &:not([data-frontend$="mobile"]) {

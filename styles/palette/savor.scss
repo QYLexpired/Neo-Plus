@@ -1,7 +1,7 @@
 @use "manager" as *;
 .neo-palette-savor {
     @include palette-common("[data-id=\"neo-palette-savor-button\"]", "[data-id=\"neo-scheme-button\"]");
-    &.neo-mode-light {
+    @at-root .neo-mode-light#{&} {
         --b3-theme-base: #ee705b;
         --b3-theme-accent: #ee705b;
         --b3-theme-background: #ffffff;
@@ -11,7 +11,7 @@
         --neo-button-primary: #2eaadc;
         --neo-focus-color: #2eaadc;
     }
-    &.neo-mode-dark {
+    @at-root .neo-mode-dark#{&} {
         --b3-theme-base: #ce5f4d;
         --b3-theme-accent: #ff7d68;
         --b3-theme-background: #2f3437;
@@ -20,7 +20,7 @@
         --neo-switch-primary: #2eaadc;
         --neo-button-primary: #2eaadc;
         --neo-focus-color: #2eaadc;
-        &.neo-palette-invert {
+        @at-root .neo-palette-invert#{&} {
             --b3-theme-background: #202528;
             --b3-theme-surface: #2f3437;
         }

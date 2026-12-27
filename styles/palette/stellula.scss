@@ -1,20 +1,20 @@
 @use "manager" as *;
 .neo-palette-stellula {
     @include palette-common("[data-id=\"neo-palette-stellula-button\"]", "[data-id=\"neo-scheme-button\"]");
-    &.neo-mode-light {
+    @at-root .neo-mode-light#{&} {
         --b3-theme-base: #97dbde;
         --b3-theme-accent: #48b2ba;
         --b3-theme-background: #fff8f2;
         --b3-theme-surface: #e0ece8;
         --b3-theme-on-background: #424074;
     }
-    &.neo-mode-dark {
+    @at-root .neo-mode-dark#{&} {
         --b3-theme-base: #3c7e83;
         --b3-theme-accent: #fc8b60;
         --b3-theme-background: #232227;
         --b3-theme-surface: #313842;
         --b3-theme-on-background: #e6cfbc;
-        &.neo-palette-invert {
+        @at-root .neo-palette-invert#{&} {
             --b3-theme-background: #313842;
             --b3-theme-surface: #232227;
             --b3-theme-on-background: #f1dfd0;
