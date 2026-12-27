@@ -10,7 +10,7 @@
         mix-blend-mode: multiply;
         opacity: 0.12;
     }
-    &.neo-mode-dark {
+    @at-root .neo-mode-dark#{&} {
         #neo-texture-layer {
             opacity: 0.05;
             mix-blend-mode: color-dodge;

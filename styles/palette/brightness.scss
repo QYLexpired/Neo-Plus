@@ -13,7 +13,7 @@
 .neo-palette-basecustom,
 .neo-palette-basefollowbanner,
 .neo-palette-basefollowsystem,
-.neo-palette-highcontrast.neo-mode-light body:not(.neo-ide-body.body--toolbar-hide) {
+.neo-mode-light.neo-palette-highcontrast body:not(.neo-ide-body.body--toolbar-hide) {
     .b3-menu__item[data-id="neo-brightness-button"] {
         opacity: 1;
         pointer-events: auto;
