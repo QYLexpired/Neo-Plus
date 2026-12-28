@@ -97,6 +97,10 @@ const gridAngleSetting: TextureRangeSetting = {
       cssVar: '--_texture-grid-angle',
       toCss: value => `${value}deg`,
     },
+    {
+      cssVar: '--_texture-grid-edge',
+      toCss: value => Number(value) % 90 === 0 ? '0px' : '0.5px',
+    },
   ],
 };
 const checkerboardSizeSetting: TextureRangeSetting = {

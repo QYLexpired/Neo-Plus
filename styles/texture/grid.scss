@@ -9,13 +9,15 @@
         background-image:
             repeating-linear-gradient(
                 var(--_texture-grid-angle, 0deg),
-                var(--b3-theme-on-background) 0 var(--_texture-grid-effective-line-width),
-                transparent var(--_texture-grid-effective-line-width) var(--_texture-grid-size, 32px)
+                transparent 0,
+                var(--b3-theme-on-background) var(--_texture-grid-edge, 0px) var(--_texture-grid-effective-line-width),
+                transparent calc(var(--_texture-grid-effective-line-width) + var(--_texture-grid-edge, 0px)) var(--_texture-grid-size, 32px)
             ),
             repeating-linear-gradient(
                 calc(var(--_texture-grid-angle, 0deg) + 90deg),
-                var(--b3-theme-on-background) 0 var(--_texture-grid-effective-line-width),
-                transparent var(--_texture-grid-effective-line-width) var(--_texture-grid-size, 32px)
+                transparent 0,
+                var(--b3-theme-on-background) var(--_texture-grid-edge, 0px) var(--_texture-grid-effective-line-width),
+                transparent calc(var(--_texture-grid-effective-line-width) + var(--_texture-grid-edge, 0px)) var(--_texture-grid-size, 32px)
             );
         background-color: transparent;
     }

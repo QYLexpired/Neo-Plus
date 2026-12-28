@@ -6,7 +6,6 @@ $tab-height: var(--neo-topbar-fusion-height, $breadcrumb-height);
 $combined-height: calc($tab-height + $breadcrumb-height);
 $tab-offset: 6px;
 $header-height: 40vh;
-$header-parallax: 5vh;
 $text-shadow: 0 0 0.5px var(--b3-theme-background);
 $svg-shadow: drop-shadow(0 0 0.5px var(--b3-theme-background));
 .neo-mode-light {
@@ -94,27 +93,15 @@ $svg-shadow: drop-shadow(0 0 0.5px var(--b3-theme-background));
                     margin-top: calc($breadcrumb-height * -1);
                 }
                 .protyle-background__img {
-                    /*
-                    &::after {
-                        content: "";
-                        position: absolute;
-                        inset: auto 0 -1px;
-                        height: 12vh;
-                        pointer-events: none;
-                        background: linear-gradient(
-                            to top,
-                            var(--b3-theme-background) 0%,
-                            rgb(from var(--b3-theme-background) r g b / 0.96) 6%,
-                            rgb(from var(--b3-theme-background) r g b / 0.82) 16%,
-                            rgb(from var(--b3-theme-background) r g b / 0.60) 30%,
-                            rgb(from var(--b3-theme-background) r g b / 0.36) 46%,
-                            rgb(from var(--b3-theme-background) r g b / 0.16) 64%,
-                            rgb(from var(--b3-theme-background) r g b / 0.05) 80%,
-                            transparent 100%
-                        );
+                    position: relative;
+                    overflow: clip;
+                    height: $header-height !important;
+                    > img, > video {
+                        display: block;
+                        height: $header-height !important;
                     }
-                    */
                     .protyle-icons {
+                        z-index: 1;
                         top: calc($breadcrumb-height + $breadcrumb-offset);
                         margin-top: 0 !important;
                     }
@@ -134,19 +121,45 @@ $svg-shadow: drop-shadow(0 0 0.5px var(--b3-theme-background));
                 overflow-x: clip;
                 scroll-timeline-name: --protyle-conten-scroll;
                 scroll-timeline-axis: block;
-                .protyle-background__img {
-                    height: $header-height !important;
-                    transform-origin: center;
-                    animation: header-parallax ease-out;
-                    animation-timeline: --protyle-conten-scroll;
-                    animation-range: 0 $header-height;
-                    img, video {
-                        height: $header-height !important;
-                    }
-                }
             }
         }
     }
+}
+.neo-superfusion .neo-superfusion-parallax-reveal .protyle > .protyle-breadcrumb ~ .protyle-content .protyle-background__img {
+    > img, > video {
+        position: sticky;
+        top: calc($breadcrumb-height * -1);
+        margin-bottom: calc($header-height * -1);
+    }
+}
+@supports (animation-timeline: --protyle-conten-scroll) and (animation-range: 0 $header-height) {
+    @each $style in depth, zoom, distance {
+        .neo-superfusion .neo-superfusion-parallax-#{$style} .protyle > .protyle-breadcrumb ~ .protyle-content .protyle-background__img {
+            > img, > video {
+                animation: neo-superfusion-header-#{$style} linear both;
+                animation-timeline: --protyle-conten-scroll;
+                animation-range: 0 $header-height;
+            }
+        }
+    }
+}
+.neo-superfusion .neo-superfusion-bannerfade-on .protyle > .protyle-breadcrumb ~ .protyle-content .protyle-background__img::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 -1px;
+    height: 12vh;
+    pointer-events: none;
+    background: linear-gradient(
+        to top,
+        var(--b3-theme-background) 0%,
+        rgb(from var(--b3-theme-background) r g b / 0.96) 6%,
+        rgb(from var(--b3-theme-background) r g b / 0.82) 16%,
+        rgb(from var(--b3-theme-background) r g b / 0.60) 30%,
+        rgb(from var(--b3-theme-background) r g b / 0.36) 46%,
+        rgb(from var(--b3-theme-background) r g b / 0.16) 64%,
+        rgb(from var(--b3-theme-background) r g b / 0.05) 80%,
+        transparent 100%
+    );
 }
 // 页签/标题栏融合
 @mixin superfusion-tab { // 需要融合的页签选择器
@@ -378,10 +391,44 @@ $svg-shadow: drop-shadow(0 0 0.5px var(--b3-theme-background));
         box-shadow: var(--_superfusion-strip);
     }
 }
-@keyframes header-parallax {
+@keyframes neo-superfusion-header-distance {
+    from {
+        transform: translateY(0) scale(1.5);
+        animation-timing-function: cubic-bezier(0.33, 0.48, 0.67, 1);
+    }
     to {
-        transform: scale(1.375) translateY($header-parallax);
-        filter: blur(1px);
+        transform: translateY(40%) scale(1);
+    }
+}
+@keyframes neo-superfusion-header-zoom {
+    from, to {
+        transform-origin: 50% 60%;
+    }
+    from {
+        transform: translateY(0) scale(1);
+        animation-timing-function: cubic-bezier(0.33, 0, 0.67, 1);
+    }
+    28% {
+        opacity: 1;
+        animation-timing-function: cubic-bezier(0.48, 0, 0.76, 0.8);
+    }
+    to {
+        transform: translateY(40%) scale(1.5);
+        opacity: 0;
+    }
+}
+@keyframes neo-superfusion-header-depth {
+    from {
+        transform: translateY(0) scale(1);
+    }
+    18% {
+        filter: blur(0);
+        opacity: 1;
+        animation-timing-function: cubic-bezier(0.48, 0, 0.7, 0.86);
+    }
+    to {
+        transform: translateY(40%) scale(1.18);
+        filter: blur(5px);
         opacity: 0;
     }
 }

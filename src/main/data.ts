@@ -52,6 +52,7 @@ const booleanConfigKeys = [
   'frostedglass-luminous',
   'verticaltabs',
   'superfusion',
+  'superfusion-bannerfade',
   'sidebarmute',
   'compactmode-editor',
   'ide',
@@ -103,6 +104,7 @@ export interface Config extends Partial<Record<(typeof booleanConfigKeys)[number
   'frostedglass-scope'?: 'light' | 'global';
   'verticaltabs-mode'?: 'topLeftOnly' | 'all';
   'verticaltabs-width'?: number;
+  'superfusion-parallax'?: 'off' | 'depth' | 'zoom' | 'reveal' | 'distance';
   'superfusion-mode'?: 'blur' | 'frostedGlass' | 'liquidGlass';
 }
 export type ConfigSaveResult = 'saved' | 'temporary' | false;

@@ -7,21 +7,33 @@ import { isMobile } from '../modules/env';
 import { withViewTransition } from '../modules/viewtransition';
 import { createNeoLifecycleGuard } from '../main/lifecycle';
 const modeOptions = ['blur', 'frostedGlass', 'liquidGlass'] as const;
+const parallaxOptions = ['off', 'depth', 'zoom', 'reveal', 'distance'] as const;
 const defaultConfig = {
   'superfusion-mode': 'blur',
+  'superfusion-bannerfade': true,
+  'superfusion-parallax': 'depth',
 } satisfies Config;
 type ModuleConfig = Required<Pick<Config, keyof typeof defaultConfig>>;
 function readConfig(config: Partial<Record<keyof ModuleConfig, unknown>>): ModuleConfig {
   return {
     'superfusion-mode': modeOptions.find(value => value === config['superfusion-mode'])
       ?? defaultConfig['superfusion-mode'],
+    'superfusion-parallax': parallaxOptions.find(value => value === config['superfusion-parallax'])
+      ?? defaultConfig['superfusion-parallax'],
+    'superfusion-bannerfade': typeof config['superfusion-bannerfade'] === 'boolean'
+      ? config['superfusion-bannerfade'] : defaultConfig['superfusion-bannerfade'],
   };
 }
-let superFusionMode: 'blur' | 'frostedGlass' | 'liquidGlass' = defaultConfig['superfusion-mode'];
 let neoFeatureActive = false;
 let configRevision = 0;
 let actionRevision = 0;
-function applyModeClass(): void {
+function applySettings(): void {
+  const config = readConfig(getConfig());
+  const superFusionMode = config['superfusion-mode'];
+  for (const value of parallaxOptions) {
+    document.body.classList.toggle(`neo-superfusion-parallax-${value}`, config['superfusion-parallax'] === value);
+  }
+  document.body.classList.toggle('neo-superfusion-bannerfade-on', config['superfusion-bannerfade']);
   document.body.classList.toggle('neo-superfusion-mode-blur', superFusionMode === 'blur');
   document.body.classList.toggle('neo-superfusion-mode-frostedglass', superFusionMode === 'frostedGlass');
   document.body.classList.toggle('neo-superfusion-mode-liquidglass', superFusionMode === 'liquidGlass');
@@ -31,7 +43,7 @@ function enableSuperFusion(): void {
   ensureCss('interface-superfusion', featureCss['interface-superfusion']);
   document.documentElement.classList.add('neo-superfusion');
   neoFeatureActive = true;
-  applyModeClass();
+  applySettings();
 }
 function buildSettingsHTML(i18n: Record<string, string>): string {
   return `<div class="b3-dialog__content">
@@ -47,6 +59,26 @@ function buildSettingsHTML(i18n: Record<string, string>): string {
             <select class="b3-select fn__flex-center fn__size200" id="neo-superfusion-mode">
               ${modeOptions.map(value =>
                 `<option value="${value}">${i18n[`superFusionMode${value.charAt(0).toUpperCase() + value.slice(1)}`]}</option>`
+              ).join('')}
+            </select>
+          </label>
+          <label class="fn__flex b3-label config-item">
+            <div class="fn__flex-1 config-item__main">
+              <div class="config-name">${i18n.superFusionBannerFade}</div>
+              <div class="b3-label__text">${i18n.superFusionBannerFadeTip}</div>
+            </div>
+            <span class="fn__space"></span>
+            <input class="b3-switch fn__flex-center" id="neo-superfusion-bannerfade" type="checkbox">
+          </label>
+          <label class="fn__flex b3-label config-item">
+            <div class="fn__flex-1 config-item__main">
+              <div class="config-name">${i18n.superFusionParallax}</div>
+              <div class="b3-label__text">${i18n.superFusionParallaxTip}</div>
+            </div>
+            <span class="fn__space"></span>
+            <select class="b3-select fn__flex-center fn__size200" id="neo-superfusion-parallax">
+              ${parallaxOptions.map(value =>
+                `<option value="${value}">${i18n[`superFusionParallax${value.charAt(0).toUpperCase() + value.slice(1)}`]}</option>`
               ).join('')}
             </select>
           </label>
@@ -74,15 +106,21 @@ export async function showSuperFusionSettings(): Promise<void> {
   });
   dialog.element.classList.add('neo-settings-dialog');
   const modeSelect = dialog.element.querySelector<HTMLSelectElement>('#neo-superfusion-mode')!;
+  const bannerFadeSwitch = dialog.element.querySelector<HTMLInputElement>('#neo-superfusion-bannerfade')!;
+  const parallaxSelect = dialog.element.querySelector<HTMLSelectElement>('#neo-superfusion-parallax')!;
   const resetButton = dialog.element.querySelector<HTMLButtonElement>('#neo-superfusion-reset-default')!;
   const cancelButton = dialog.element.querySelector<HTMLButtonElement>('#neo-superfusion-cancel')!;
   const confirmButton = dialog.element.querySelector<HTMLButtonElement>('#neo-superfusion-confirm')!;
   function setFormValues(config: ModuleConfig): void {
     modeSelect.value = config['superfusion-mode'];
+    parallaxSelect.value = config['superfusion-parallax'];
+    bannerFadeSwitch.checked = config['superfusion-bannerfade'];
   }
   function getFormValues(): ModuleConfig {
     return readConfig({
       'superfusion-mode': modeSelect.value,
+      'superfusion-bannerfade': bannerFadeSwitch.checked,
+      'superfusion-parallax': parallaxSelect.value,
     });
   }
   setFormValues(initialConfig);
@@ -97,10 +135,13 @@ export async function showSuperFusionSettings(): Promise<void> {
       return;
     }
     const nextConfig = getFormValues();
-    if (nextConfig['superfusion-mode'] !== initialConfig['superfusion-mode']) {
-      saveConfig(nextConfig);
-      superFusionMode = nextConfig['superfusion-mode'];
-      if (neoFeatureActive) applyModeClass();
+    const patch: Partial<ModuleConfig> = { ...nextConfig };
+    for (const key of Object.keys(nextConfig) as (keyof ModuleConfig)[]) {
+      if (nextConfig[key] === initialConfig[key]) delete patch[key];
+    }
+    if (Object.keys(patch).length > 0) {
+      saveConfig(patch);
+      if (neoFeatureActive) applySettings();
     }
     dialog.destroy();
   });
@@ -112,9 +153,8 @@ export function initSuperFusion(): Promise<void> | void {
   return loadConfig().then(() => {
     if (!isCurrent()) return;
     const config = getConfig();
-    superFusionMode = readConfig(config)['superfusion-mode'];
     if (neoFeatureActive) {
-      applyModeClass();
+      applySettings();
     } else if (revision === configRevision && config['superfusion'] === true) {
       enableSuperFusion();
     }
@@ -144,5 +184,8 @@ export function destroySuperFusion(): void {
   actionRevision += 1;
   removeCss('interface-superfusion');
   document.documentElement?.classList.remove('neo-superfusion');
-  document.body?.classList.remove('neo-superfusion-mode-blur', 'neo-superfusion-mode-frostedglass', 'neo-superfusion-mode-liquidglass');
+  for (const value of parallaxOptions) {
+    document.body?.classList.remove(`neo-superfusion-parallax-${value}`);
+  }
+  document.body?.classList.remove('neo-superfusion-mode-blur', 'neo-superfusion-mode-frostedglass', 'neo-superfusion-mode-liquidglass', 'neo-superfusion-bannerfade-on');
 }

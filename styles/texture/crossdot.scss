@@ -14,13 +14,13 @@
             background-image:
                 radial-gradient(
                     circle,
-                    var(--b3-theme-on-background) calc(var(--_texture-crossdot-effective-size) / 2),
-                    transparent calc(var(--_texture-crossdot-effective-size) / 2)
+                    var(--b3-theme-on-background) calc(var(--_texture-crossdot-effective-size) / 2 - 0.4px),
+                    transparent calc(var(--_texture-crossdot-effective-size) / 2 + 0.4px)
                 ),
                 radial-gradient(
                     circle,
-                    var(--b3-theme-on-background) calc(var(--_texture-crossdot-effective-size) / 2),
-                    transparent calc(var(--_texture-crossdot-effective-size) / 2)
+                    var(--b3-theme-on-background) calc(var(--_texture-crossdot-effective-size) / 2 - 0.4px),
+                    transparent calc(var(--_texture-crossdot-effective-size) / 2 + 0.4px)
                 );
             background-repeat: repeat;
             background-size: var(--_texture-crossdot-spacing, 40px) var(--_texture-crossdot-spacing, 40px);
