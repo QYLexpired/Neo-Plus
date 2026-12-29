@@ -1,6 +1,6 @@
-@use "manager" as *;
+@use "manager";
 .neo-palette-gingko {
-    @include palette-common("[data-id=\"neo-palette-gingko-button\"]", "[data-id=\"neo-scheme-button\"]");
+    @include manager.palette-common("[data-id=\"neo-palette-gingko-button\"]", "[data-id=\"neo-scheme-button\"]");
     @at-root .neo-mode-light#{&} {
         --b3-theme-base: #d55a5a;
         --b3-theme-accent: #b44949;

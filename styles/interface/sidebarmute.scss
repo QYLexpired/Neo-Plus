@@ -1,6 +1,6 @@
-@use "manager" as *;
+@use "manager";
 .neo-sidebarmute {
-    @include interface-common('[data-id="neo-sidebarmute-button"]', '[data-id="neo-interface-button"]');
+    @include manager.interface-common('[data-id="neo-sidebarmute-button"]', '[data-id="neo-interface-button"]');
     &:not(.neo-mode-light.neo-palette-highcontrast),
     .body--toolbar-hide.neo-ide-body {
         .file-tree {

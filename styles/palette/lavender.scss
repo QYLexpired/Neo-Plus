@@ -1,6 +1,6 @@
-@use "manager" as *;
+@use "manager";
 .neo-palette-lavender {
-    @include palette-common("[data-id=\"neo-palette-lavender-button\"]", "[data-id=\"neo-scheme-button\"]");
+    @include manager.palette-common("[data-id=\"neo-palette-lavender-button\"]", "[data-id=\"neo-scheme-button\"]");
     @at-root .neo-mode-light#{&} {
 		--b3-theme-base: #a095bd;
 		--b3-theme-accent: #6364dd;

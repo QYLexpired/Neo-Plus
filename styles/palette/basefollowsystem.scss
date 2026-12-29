@@ -1,11 +1,11 @@
-@use "manager" as *;
+@use "manager";
 .neo-palette-basefollowsystem {
-    @include palette-common("[data-id='neo-basefollowsystem-button']", "[data-id=\"neo-base-button\"]", "[data-id=\"neo-morepalettes-button\"]");
+    @include manager.palette-common("[data-id='neo-basefollowsystem-button']", "[data-id=\"neo-base-button\"]", "[data-id=\"neo-morepalettes-button\"]");
     --neo-base: var(--_basefollowsystem-color) !important;
     [data-id="neo-basefollowsystem-button"]::before {
         content: "";
     }
 }
 .b3-menu__item[data-id="neo-basefollowsystem-button"] {
-    @include palette-base-color-dot;
+    @include manager.palette-base-color-dot;
 }

@@ -1,6 +1,6 @@
-@use "manager" as *;
+@use "manager";
 .neo-palette-aerisland {
-    @include palette-common("[data-id=\"neo-palette-aerisland-button\"]", "[data-id=\"neo-scheme-button\"]");
+    @include manager.palette-common("[data-id=\"neo-palette-aerisland-button\"]", "[data-id=\"neo-scheme-button\"]");
     @at-root .neo-mode-light#{&} {
         --b3-theme-base: #a7e1da;
         --b3-theme-accent: #29b7b4;

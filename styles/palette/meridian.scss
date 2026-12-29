@@ -1,6 +1,6 @@
-@use "manager" as *;
+@use "manager";
 .neo-palette-meridian {
-    @include palette-common("[data-id=\"neo-palette-meridian-button\"]", "[data-id=\"neo-scheme-button\"]");
+    @include manager.palette-common("[data-id=\"neo-palette-meridian-button\"]", "[data-id=\"neo-scheme-button\"]");
     @at-root .neo-mode-light#{&} {
         --b3-theme-base: #010101;
         --b3-theme-accent: #0050ff;

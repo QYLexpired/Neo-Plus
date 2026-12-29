@@ -1,6 +1,6 @@
-@use "manager" as *;
+@use "manager";
 .neo-fluidcursor {
-    @include extension-common('[data-id="neo-fluidcursor-button"]', '[data-id="neo-extension-button"]');
+    @include manager.extension-common('[data-id="neo-fluidcursor-button"]', '[data-id="neo-extension-button"]');
     .neo-fluidcursor-filters {
         position: fixed;
         pointer-events: none;

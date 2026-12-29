@@ -1,6 +1,6 @@
-@use "manager" as *;
+@use "manager";
 .neo-ide {
-    @include interface-common('[data-id="neo-ide-button"]', '[data-id="neo-interface-button"]');
+    @include manager.interface-common('[data-id="neo-ide-button"]', '[data-id="neo-interface-button"]');
     --_ide-dockitem-margin-top: 8px;
     --_ide-dockitem-margin-bottom: 8px;
     --_ide-dock-bg: var(--b3-theme-background);

@@ -1,6 +1,6 @@
-@use "manager" as *;
+@use "manager";
 .neo-texture-crossdot {
-    @include texture-common("[data-id="neo-texture-crossdot-button"]", "[data-id="neo-texture-button"]");
+    @include manager.texture-common("[data-id="neo-texture-crossdot-button"]", "[data-id="neo-texture-button"]");
     #neo-texture-layer {
         --_texture-crossdot-effective-size: min(var(--_texture-crossdot-size, 3px), calc(var(--_texture-crossdot-spacing, 40px) - 1px));
         overflow: hidden;

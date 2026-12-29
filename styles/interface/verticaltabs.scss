@@ -1,7 +1,7 @@
-@use "manager" as *;
-@use "../utils" as *;
+@use "manager";
+@use "../utils";
 .neo-verticaltabs {
-    @include interface-common('[data-id="neo-verticaltabs-button"]', '[data-id="neo-interface-button"]');
+    @include manager.interface-common('[data-id="neo-verticaltabs-button"]', '[data-id="neo-interface-button"]');
     &[data-ui-density="compact"] {
         --_verticaltabs-gap: 2px;
         --_verticaltabs-edge: 4px;

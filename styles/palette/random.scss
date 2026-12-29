@@ -1,6 +1,6 @@
-@use "manager" as *;
+@use "manager";
 .neo-palette-random {
-    @include palette-common("[data-id=\"neo-random-button\"]");
+    @include manager.palette-common("[data-id=\"neo-random-button\"]");
     .b3-menu__item[data-id="neo-random-button"],
     .b3-menu__item[data-id="neo-morepalettes-button"] {
         &:not(.b3-menu__item--show):not(.b3-menu__item--current) {

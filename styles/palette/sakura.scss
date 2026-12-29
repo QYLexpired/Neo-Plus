@@ -1,6 +1,6 @@
-@use "manager" as *;
+@use "manager";
 .neo-palette-sakura {
-    @include palette-common("[data-id=\"neo-palette-sakura-button\"]", "[data-id=\"neo-scheme-button\"]");
+    @include manager.palette-common("[data-id=\"neo-palette-sakura-button\"]", "[data-id=\"neo-scheme-button\"]");
     @at-root .neo-mode-light#{&} {
         --b3-theme-base: #ffcaca;
         --b3-theme-accent: #df8e8e;

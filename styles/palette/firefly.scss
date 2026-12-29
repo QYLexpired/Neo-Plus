@@ -1,6 +1,6 @@
-@use "manager" as *;
+@use "manager";
 .neo-palette-firefly {
-    @include palette-common("[data-id=\"neo-palette-firefly-button\"]", "[data-id=\"neo-scheme-button\"]");
+    @include manager.palette-common("[data-id=\"neo-palette-firefly-button\"]", "[data-id=\"neo-scheme-button\"]");
     @at-root .neo-mode-light#{&} {
         --b3-theme-base: #9dc238;
         --b3-theme-accent: #87aa1a;

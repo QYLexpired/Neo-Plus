@@ -1,10 +1,10 @@
 @use "sass:map";
-@use "manager" as *;
-@use "_librarymap" as library;
-@each $mode, $palettes in library.$palette-library {
+@use "manager";
+@use "_librarymap";
+@each $mode, $palettes in librarymap.$palette-library {
     @each $key, $colors in $palettes {
         .neo-mode-#{$mode}.neo-palette-#{$key} {
-            @include palette-common("[data-id=\"neo-palette-#{$key}-button\"]");
+            @include manager.palette-common("[data-id=\"neo-palette-#{$key}-button\"]");
             @each $variable, $color in $colors {
                 #{$variable}: #{$color};
             }
@@ -18,5 +18,5 @@
     }
 }
 .neo-palette-group-library {
-    @include palette-common("[data-id=\"neo-palette-group-library-button\"]", "[data-id=\"neo-scheme-button\"]");
+    @include manager.palette-common("[data-id=\"neo-palette-group-library-button\"]", "[data-id=\"neo-scheme-button\"]");
 }

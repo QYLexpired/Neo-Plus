@@ -1,6 +1,6 @@
-@use "manager" as *;
+@use "manager";
 .neo-palette-lakeside {
-    @include palette-common("[data-id=\"neo-palette-lakeside-button\"]", "[data-id=\"neo-scheme-button\"]");
+    @include manager.palette-common("[data-id=\"neo-palette-lakeside-button\"]", "[data-id=\"neo-scheme-button\"]");
     @at-root .neo-mode-light#{&} {
         --b3-theme-base: #bde0e7;
         --b3-theme-accent: #47a0af;

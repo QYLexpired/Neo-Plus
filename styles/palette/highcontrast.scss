@@ -1,5 +1,4 @@
-@use "manager" as *;
-@use "../utils" as *;
+@use "manager";
 .b3-menu__item[data-id="neo-highcontrast-button"] {
     .neo-ide-body.body--toolbar-hide & {
         opacity: 0.38;
@@ -19,7 +18,7 @@
     }
 }
 .neo-palette-highcontrast {
-    @include palette-common("[data-id=\"neo-highcontrast-button\"]");
+    @include manager.palette-common("[data-id=\"neo-highcontrast-button\"]");
     @at-root .neo-mode-light#{&} {
         --_highcontrast-bg: oklch(from var(--b3-theme-base) calc(min(0.63, l) + 0.1 * var(--neo-brightness, 0)) calc(var(--neo-saturation, 2) * 0.03) h);
         --_highcontrast-on-bg: var(--b3-theme-background);

@@ -1,6 +1,6 @@
-@use "manager" as *;
+@use "manager";
 .neo-palette-sugar {
-    @include palette-common("[data-id=\"neo-palette-sugar-button\"]", "[data-id=\"neo-scheme-button\"]");
+    @include manager.palette-common("[data-id=\"neo-palette-sugar-button\"]", "[data-id=\"neo-scheme-button\"]");
     @at-root .neo-mode-light#{&} {
         --b3-theme-base: #ea566b;
         --b3-theme-accent: #ea566b;

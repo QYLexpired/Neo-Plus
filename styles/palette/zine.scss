@@ -1,6 +1,6 @@
-@use "manager" as *;
+@use "manager";
 .neo-palette-zine {
-    @include palette-common("[data-id=\"neo-palette-zine-button\"]", "[data-id=\"neo-scheme-button\"]");
+    @include manager.palette-common("[data-id=\"neo-palette-zine-button\"]", "[data-id=\"neo-scheme-button\"]");
     @at-root .neo-mode-light#{&} {
         --b3-theme-base: #1e4688;
         --b3-theme-accent: #004cca;

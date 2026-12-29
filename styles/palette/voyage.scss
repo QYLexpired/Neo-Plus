@@ -1,6 +1,6 @@
-@use "manager" as *;
+@use "manager";
 .neo-palette-voyage {
-    @include palette-common("[data-id=\"neo-palette-voyage-button\"]", "[data-id=\"neo-scheme-button\"]");
+    @include manager.palette-common("[data-id=\"neo-palette-voyage-button\"]", "[data-id=\"neo-scheme-button\"]");
     @at-root .neo-mode-light#{&} {
         --b3-theme-base: #95b393;
         --b3-theme-accent: #71a13d;

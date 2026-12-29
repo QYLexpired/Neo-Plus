@@ -1,6 +1,6 @@
-@use "manager" as *;
+@use "manager";
 .neo-texture-customimage {
-    @include texture-common('[data-id="neo-texture-customimage-button"]', '[data-id="neo-texture-button"]');
+    @include manager.texture-common('[data-id="neo-texture-customimage-button"]', '[data-id="neo-texture-button"]');
     body {
         opacity: var(--_customimage-layout-opacity);
     }

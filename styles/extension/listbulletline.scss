@@ -1,5 +1,5 @@
-@use "manager" as *;
-@use "../utils" as *;
+@use "manager";
+@use "../utils";
 $fix-u: 0.25px;
 $fix-o: 10.25px;
 $fix-t: 7.25px;
@@ -23,7 +23,7 @@ $selector: "[neo-listbulletline-current]:not(.protyle-wysiwyg--select):not(.prot
   initial-value: 1;
 }
 .neo-listbulletline {
-  @include extension-common(
+  @include manager.extension-common(
     '[data-id="neo-listbulletline-button"]',
     '[data-id="neo-extension-button"]'
   );
@@ -34,7 +34,7 @@ $selector: "[neo-listbulletline-current]:not(.protyle-wysiwyg--select):not(.prot
     box-sizing: border-box;
     border-left: 1.5px solid var(--_list-accent-color);
     border-bottom: 1.5px solid var(--_list-accent-color);
-    @include superellipse-use(0 0 0 $radius-card);
+    @include utils.superellipse-use(0 0 0 utils.$radius-card);
     position: absolute;
     left: -18px;
     width: var(--_bulletline-width);
@@ -45,13 +45,13 @@ $selector: "[neo-listbulletline-current]:not(.protyle-wysiwyg--select):not(.prot
   .list.protyle-block--rtl #{$selector}::after {
     border-left: none;
     border-right: 1.5px solid var(--_list-accent-color);
-    @include superellipse-use(0 0 $radius-card 0);
+    @include utils.superellipse-use(0 0 utils.$radius-card 0);
     left: auto;
     right: -18px;
   }
   body.neo-listbulletline-draw-on {
     #{$selector}::after {
-      --_bulletline-corner: #{$radius-card};
+      --_bulletline-corner: #{utils.$radius-card};
       --_bulletline-turn: max(0px, calc(var(--_bulletline-height) - var(--_bulletline-corner)));
       --_bulletline-distance: calc((var(--_bulletline-turn) + var(--_bulletline-width)) * var(--_listbulletline-progress));
       --_bulletline-draw-y: min(var(--_bulletline-distance), var(--_bulletline-turn));
@@ -69,7 +69,7 @@ $selector: "[neo-listbulletline-current]:not(.protyle-wysiwyg--select):not(.prot
       );
       animation: neo-listbulletline-draw 0.32s cubic-bezier(0.4, 0, 0.2, 1) both;
       @supports (corner-shape: superellipse(1.4)) {
-        --_bulletline-corner: #{$radius-card * 1.4};
+        --_bulletline-corner: #{utils.$radius-card * 1.4};
       }
     }
     .protyle.rtl #{$selector}::after,

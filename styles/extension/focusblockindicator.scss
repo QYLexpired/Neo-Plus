@@ -1,7 +1,7 @@
-@use "manager" as *;
-@use "../utils" as *;
+@use "manager";
+@use "../utils";
 .neo-focusblockindicator {
-    @include extension-common('[data-id="neo-focusblockindicator-button"]', '[data-id="neo-extension-button"]');
+    @include manager.extension-common('[data-id="neo-focusblockindicator-button"]', '[data-id="neo-extension-button"]');
     body.neo-focusblockindicator-effect-vertical-line {
         .protyle-wysiwyg [neo-focusblock] {
             &::before {
@@ -11,7 +11,7 @@
                 pointer-events: none;
                 width: 3.5px;
                 height: calc(100% - 1em);
-                @include superellipse-use($radius-item);
+                @include utils.superellipse-use(utils.$radius-item);
                 inset-inline-start: -4px;
                 top: 50%;
                 transform: translateY(-50%) scaleY(0);

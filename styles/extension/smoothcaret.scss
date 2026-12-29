@@ -1,5 +1,5 @@
-@use "manager" as *;
-@use "../utils" as *;
+@use "manager";
+@use "../utils";
 @property --_smoothcaret-aurora-hue {
     syntax: '<number>';
     inherits: false;
@@ -17,7 +17,7 @@
     --_smoothcaret-rainbow-l: 0.95;
 }
 .neo-smoothcaret {
-    @include extension-common('[data-id="neo-smoothcaret-button"]', '[data-id="neo-extension-button"]');
+    @include manager.extension-common('[data-id="neo-smoothcaret-button"]', '[data-id="neo-extension-button"]');
     .protyle-wysiwyg,
     .protyle-title__input,
     &:not([data-frontend$="mobile"]) body .agent-chat__input-area {
@@ -37,7 +37,7 @@
         top: 0;
         left: 0;
         width: 2px;
-        @include superellipse-use($radius-item);
+        @include utils.superellipse-use(utils.$radius-item);
         pointer-events: none;
         opacity: 1;
         background-color: var(--_smoothcaret-paint, var(--_smoothcaret-fill));

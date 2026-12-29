@@ -1,6 +1,6 @@
-@use "manager" as *;
+@use "manager";
 .neo-palette-bubblegum {
-    @include palette-common("[data-id=\"neo-palette-bubblegum-button\"]", "[data-id=\"neo-scheme-button\"]");
+    @include manager.palette-common("[data-id=\"neo-palette-bubblegum-button\"]", "[data-id=\"neo-scheme-button\"]");
     @at-root .neo-mode-light#{&} {
         --b3-theme-base: #ff5fa2;
         --b3-theme-accent: #dc448d;

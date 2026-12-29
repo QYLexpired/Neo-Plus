@@ -1,6 +1,6 @@
-@use "manager" as *;
+@use "manager";
 .neo-palette-salt {
-    @include palette-common("[data-id=\"neo-palette-salt-button\"]", "[data-id=\"neo-scheme-button\"]");
+    @include manager.palette-common("[data-id=\"neo-palette-salt-button\"]", "[data-id=\"neo-scheme-button\"]");
     @at-root .neo-mode-light#{&} {
         --b3-theme-base: #007a95;
         --b3-theme-accent: #007a95;

@@ -1,6 +1,6 @@
-@use "manager" as *;
+@use "manager";
 .neo-palette-violet {
-    @include palette-common("[data-id=\"neo-palette-violet-button\"]", "[data-id=\"neo-scheme-button\"]");
+    @include manager.palette-common("[data-id=\"neo-palette-violet-button\"]", "[data-id=\"neo-scheme-button\"]");
     @at-root .neo-mode-light#{&} {
         --b3-theme-base: #886aa4;
         --b3-theme-accent: #a157c3;

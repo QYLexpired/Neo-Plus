@@ -1,6 +1,6 @@
-@use "manager" as *;
+@use "manager";
 .neo-palette-stellula {
-    @include palette-common("[data-id=\"neo-palette-stellula-button\"]", "[data-id=\"neo-scheme-button\"]");
+    @include manager.palette-common("[data-id=\"neo-palette-stellula-button\"]", "[data-id=\"neo-scheme-button\"]");
     @at-root .neo-mode-light#{&} {
         --b3-theme-base: #97dbde;
         --b3-theme-accent: #48b2ba;

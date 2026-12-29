@@ -1,6 +1,6 @@
-@use "manager" as *;
+@use "manager";
 .neo-palette-opalite {
-    @include palette-common("[data-id=\"neo-palette-opalite-button\"]", "[data-id=\"neo-scheme-button\"]");
+    @include manager.palette-common("[data-id=\"neo-palette-opalite-button\"]", "[data-id=\"neo-scheme-button\"]");
     @at-root .neo-mode-light#{&} {
         --b3-theme-base: #b8d2e8;
         --b3-theme-accent: #5e7cc6;

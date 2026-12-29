@@ -1,6 +1,6 @@
-@use "manager" as *;
+@use "manager";
 .neo-palette-bumblebee {
-    @include palette-common("[data-id=\"neo-palette-bumblebee-button\"]", "[data-id=\"neo-scheme-button\"]");
+    @include manager.palette-common("[data-id=\"neo-palette-bumblebee-button\"]", "[data-id=\"neo-scheme-button\"]");
     @at-root .neo-mode-light#{&} {
         --b3-theme-base: #ffdd00;
         --b3-theme-accent: #c67313;

@@ -1,7 +1,7 @@
-@use "manager" as *;
-@use "../utils" as *;
+@use "manager";
+@use "../utils";
 .neo-cardsearchlist {
-    @include appearance-common('[data-id="neo-cardsearchlist-button"]', '[data-id="neo-appearance-button"]');
+    @include manager.appearance-common('[data-id="neo-cardsearchlist-button"]', '[data-id="neo-appearance-button"]');
     #searchList.neo-cardsearchlist,
     #searchUnRefList.neo-cardsearchlist,
     #searchAssetList.neo-cardsearchlist {
@@ -14,7 +14,7 @@
             margin: 0;
             padding: 8px;
             outline: 1px solid var(--b3-border-color-trans);
-            @include superellipse-use($radius-item);
+            @include utils.superellipse-use(utils.$radius-item);
             &.b3-list-item--focus {
                 outline-color: oklch(from var(--b3-list-active) l c h / 0.32);
                 background-color: var(--b3-list-active);

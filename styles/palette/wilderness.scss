@@ -1,6 +1,6 @@
-@use "manager" as *;
+@use "manager";
 .neo-palette-wilderness {
-    @include palette-common("[data-id=\"neo-palette-wilderness-button\"]", "[data-id=\"neo-scheme-button\"]");
+    @include manager.palette-common("[data-id=\"neo-palette-wilderness-button\"]", "[data-id=\"neo-scheme-button\"]");
     @at-root .neo-mode-light#{&} {
         --b3-theme-base: #beea9d;
         --b3-theme-accent: #16ad9e;

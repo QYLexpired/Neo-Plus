@@ -7,7 +7,7 @@ import { isMobile } from '../modules/env';
 import { withViewTransition } from '../modules/viewtransition';
 import { createNeoLifecycleGuard } from '../main/lifecycle';
 const modeOptions = ['blur', 'frostedGlass', 'liquidGlass'] as const;
-const parallaxOptions = ['off', 'depth', 'zoom', 'reveal', 'distance'] as const;
+const parallaxOptions = ['off', 'depth', 'zoom', 'lock', 'distance', 'pullback', 'reveal', 'defocus'] as const;
 const defaultConfig = {
   'superfusion-mode': 'blur',
   'superfusion-bannerfade': true,

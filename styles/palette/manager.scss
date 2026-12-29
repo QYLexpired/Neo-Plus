@@ -1,9 +1,9 @@
 @use "sass:map";
 @use "sass:list";
 @use "sass:string";
-@use "../utils" as *;
-@use "_volmap" as volmap;
-@use "_groupmap" as groupmap;
+@use "../utils";
+@use "_volmap";
+@use "_groupmap";
 @mixin palette-common($selectors...) {
     $all-selectors: $selectors;
     $palette-key: null;
@@ -62,7 +62,7 @@
         transform: translateY(-50%);
         width: 13px;
         height: 13px;
-        @include superellipse-use($circle);
+        @include utils.superellipse-use(utils.$circle);
         background-color: var(--b3-theme-base);
         [data-frontend$="mobile"] & {
             left: 18px;

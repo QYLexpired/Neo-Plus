@@ -1,6 +1,6 @@
-@use "manager" as *;
+@use "manager";
 .neo-palette-default {
-    @include palette-common("[data-id=\"neo-palette-default-button\"]", "[data-id=\"neo-scheme-button\"]");
+    @include manager.palette-common("[data-id=\"neo-palette-default-button\"]", "[data-id=\"neo-scheme-button\"]");
     @at-root .neo-mode-light#{&} {
         --b3-theme-base: var(--neo-default-base, #6a85e3);
 		--b3-theme-accent: var(--neo-default-accent, #6a85e3);

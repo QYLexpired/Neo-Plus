@@ -1,6 +1,6 @@
-@use "manager" as *;
+@use "manager";
 .neo-palette-zerith {
-    @include palette-common("[data-id=\"neo-palette-zerith-button\"]", "[data-id=\"neo-scheme-button\"]");
+    @include manager.palette-common("[data-id=\"neo-palette-zerith-button\"]", "[data-id=\"neo-scheme-button\"]");
     @at-root .neo-mode-light#{&} {
         --b3-theme-base: #d6eb53;
         --b3-theme-accent: #85be00;

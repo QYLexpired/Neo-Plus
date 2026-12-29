@@ -1,6 +1,6 @@
-@use "manager" as *;
+@use "manager";
 .neo-palette-starry {
-    @include palette-common("[data-id=\"neo-palette-starry-button\"]", "[data-id=\"neo-scheme-button\"]");
+    @include manager.palette-common("[data-id=\"neo-palette-starry-button\"]", "[data-id=\"neo-scheme-button\"]");
     @at-root .neo-mode-light#{&} {
         --b3-theme-base: #5e6090;
         --b3-theme-accent: #d19a4e;
