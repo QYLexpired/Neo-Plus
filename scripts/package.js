@@ -12,7 +12,6 @@ const files = [
   'index.js',
   'plugin.json',
   'README.zh-CN.md',
-  'README.zh-TW.md',
   'README.md'
 ];
 const packagePath = resolve(root, 'package.zip');

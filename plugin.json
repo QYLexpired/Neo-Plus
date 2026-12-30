@@ -2,7 +2,7 @@
   "name": "Neo-Plus",
   "author": "QYL",
   "url": "https://github.com/QYLexpired/Neo-Plus",
-  "version": "1.8.11",
+  "version": "1.8.12",
   "minAppVersion": "3.9.1",
   "backends": [
     "all"
@@ -17,13 +17,11 @@
   },
   "description": {
     "default": "A companion plugin for the Neo theme",
-    "zh-CN": "Neo主题的配套插件",
-    "zh-TW": "Neo主題的配套插件"
+    "zh-CN": "Neo主题的配套插件"
   },
   "readme": {
     "default": "README.md",
-    "zh-CN": "README.zh-CN.md",
-    "zh-TW": "README.zh-TW.md"
+    "zh-CN": "README.zh-CN.md"
   },
   "funding": {
     "custom": [
