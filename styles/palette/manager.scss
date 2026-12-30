@@ -62,7 +62,7 @@
         transform: translateY(-50%);
         width: 13px;
         height: 13px;
-        @include utils.superellipse-use(utils.$circle);
+        @include utils.superellipse(utils.$circle);
         background-color: var(--b3-theme-base);
         [data-frontend$="mobile"] & {
             left: 18px;

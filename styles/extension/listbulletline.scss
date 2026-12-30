@@ -34,7 +34,7 @@ $selector: "[neo-listbulletline-current]:not(.protyle-wysiwyg--select):not(.prot
     box-sizing: border-box;
     border-left: 1.5px solid var(--_list-accent-color);
     border-bottom: 1.5px solid var(--_list-accent-color);
-    @include utils.superellipse-use(0 0 0 utils.$radius-card);
+    @include utils.superellipse(0 0 0 utils.$radius-card);
     position: absolute;
     left: -18px;
     width: var(--_bulletline-width);
@@ -45,7 +45,7 @@ $selector: "[neo-listbulletline-current]:not(.protyle-wysiwyg--select):not(.prot
   .list.protyle-block--rtl #{$selector}::after {
     border-left: none;
     border-right: 1.5px solid var(--_list-accent-color);
-    @include utils.superellipse-use(0 0 utils.$radius-card 0);
+    @include utils.superellipse(0 0 utils.$radius-card 0);
     left: auto;
     right: -18px;
   }
@@ -68,8 +68,8 @@ $selector: "[neo-listbulletline-current]:not(.protyle-wysiwyg--select):not(.prot
         var(--_bulletline-start) 100%
       );
       animation: neo-listbulletline-draw 0.32s cubic-bezier(0.4, 0, 0.2, 1) both;
-      @supports (corner-shape: superellipse(1.4)) {
-        --_bulletline-corner: #{utils.$radius-card * 1.4};
+      @supports (corner-shape: superellipse(utils.$superellipse-factor)) {
+        --_bulletline-corner: #{utils.$radius-card * utils.$superellipse-factor};
       }
     }
     .protyle.rtl #{$selector}::after,

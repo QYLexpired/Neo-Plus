@@ -35,7 +35,7 @@
                         height: 4px;
                         background-color: var(--_status-dot-color);
                         box-shadow: 8px 0 0 0 var(--_status-dot-color), 16px 0 0 0 var(--_status-dot-color);
-                        @include utils.superellipse-use(utils.$circle);
+                        @include utils.superellipse(utils.$circle);
                         transform: translateX(-10px);
                         transform-origin: top center;
                         animation: neo-status-dot-fadein 0.4s var(--neo-ease-out-3), neo-status-dot-transform 0.5s var(--neo-ease-spring-3);

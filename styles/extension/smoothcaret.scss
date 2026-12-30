@@ -37,7 +37,7 @@
         top: 0;
         left: 0;
         width: 2px;
-        @include utils.superellipse-use(utils.$radius-item);
+        @include utils.superellipse(utils.$radius-item);
         pointer-events: none;
         opacity: 1;
         background-color: var(--_smoothcaret-paint, var(--_smoothcaret-fill));

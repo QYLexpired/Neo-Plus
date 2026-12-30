@@ -11,7 +11,7 @@
                 pointer-events: none;
                 width: 3.5px;
                 height: calc(100% - 1em);
-                @include utils.superellipse-use(utils.$radius-item);
+                @include utils.superellipse(utils.$radius-item);
                 inset-inline-start: -4px;
                 top: 50%;
                 transform: translateY(-50%) scaleY(0);
