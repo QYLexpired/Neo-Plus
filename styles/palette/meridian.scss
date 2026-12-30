@@ -20,8 +20,12 @@
         --b3-menu-background: var(--b3-theme-surface);
         --neo-switch-primary: #13aa00;
         --b3-list-active: oklch(from var(--b3-theme-on-background) l c h / 0.135);
-        --neo-main-shadow: 0 1px 4px oklch(from var(--b3-theme-background) calc(l - 0.1) c h / 0.55), 0.5px 0 0 0 oklch(from var(--b3-theme-background) calc(l - 0.05) c h / 0.8), -0.5px 0 0 0 oklch(from var(--b3-theme-background) calc(l - 0.05) c h / 0.8), 0 0 0 0.5px oklch(from var(--b3-theme-on-background) calc(l + 0.02) c h / 0.1) inset, 0 0.75px 1px -0.5px oklch(from var(--b3-theme-on-background) calc(l + 0.05) c h / 0.5) inset, 0 -0.75px 1px -0.5px oklch(from var(--b3-theme-on-background) calc(l + 0.05) c h / 0.5) inset;
-        --neo-layout-shadow-inset: 0 0 0 0.5px oklch(from var(--b3-theme-on-background) calc(l + 0.02) c h / 0.12) inset, 0 0.75px 1px -0.5px oklch(from var(--b3-theme-on-background) calc(l + 0.05) c h / 0.5) inset, 0 -0.75px 1px -0.5px oklch(from var(--b3-theme-on-background) calc(l + 0.05) c h / 0.5) inset;
+        --_main-shadow-inset-alpha: 0.16;
+        --_main-shadow-highlight-alpha: 0.6;
+        --neo-layout-shadow-inset: 0 0 0 0.5px oklch(from var(--b3-theme-on-background) calc(l + 0.02) c h / 0.16) inset, 0 0.75px 1px -0.5px oklch(from var(--b3-theme-on-background) calc(l + 0.05) c h / 0.6) inset, 0 -0.75px 1px -0.5px oklch(from var(--b3-theme-on-background) calc(l + 0.05) c h / 0.6) inset;
+        &.neo-ide {
+            --_ide-divider-color: oklch(from var(--b3-theme-on-background) l c h / 0.24);
+        }
         @at-root .neo-palette-invert#{&} {
             --b3-theme-background: #010101;
             --b3-theme-surface: #232323;

@@ -31,7 +31,7 @@
                 .layout__resize {
                     &:not(:hover) {
                         &::after {
-                            background-color: var(--b3-border-color-trans);
+                            background-color: var(--_ide-divider-color);
                         }
                     }
                 }
