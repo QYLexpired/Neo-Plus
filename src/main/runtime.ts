@@ -21,6 +21,7 @@ import { initIde, destroyIde } from '../interface/ide';
 import { initSidebarMute, destroySidebarMute } from '../interface/sidebarmute';
 import { initListBulletLine, destroyListBulletLine } from '../extension/listbulletline';
 import { initFocusBlockIndicator, destroyFocusBlockIndicator } from '../extension/focusblockindicator';
+import { initSnackbar, destroySnackbar } from '../motion/snackbar';
 import { initModeTransition, destroyModeTransition } from '../modules/modetransition';
 import { initSidebarBlur, destroySidebarBlur } from '../modules/sidebarblur';
 import { ensureCss, removeCss } from '../modules/cssloader';
@@ -79,6 +80,7 @@ const runtimeModules: readonly RuntimeModule[] = [
   { init: initIde, destroy: destroyIde },
   { init: initListBulletLine, destroy: destroyListBulletLine },
   { init: initFocusBlockIndicator, destroy: destroyFocusBlockIndicator },
+  { init: initSnackbar, destroy: destroySnackbar },
   { init: initModeTransition, destroy: destroyModeTransition },
   { init: initSidebarBlur, destroy: destroySidebarBlur },
 ];

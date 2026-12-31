@@ -1,0 +1,60 @@
+#message .neo-snackbar-exit-active {
+    --_snackbar-edge: -100px;
+    pointer-events: none !important;
+    filter: none;
+    scale: none;
+    opacity: 1;
+    transition: height 216ms ease-in, margin-bottom 216ms ease-in !important;
+    animation: neo-snackbar-retire 200ms linear forwards;
+    .b3-snackbar__content {
+        animation: neo-snackbar-surface 60ms ease-out forwards;
+        &::before {
+            animation: neo-snackbar-glow 60ms ease-out forwards;
+        }
+    }
+    .b3-snackbar__content,
+    .b3-snackbar__error {
+        mask: linear-gradient(
+            to right,
+            transparent calc(var(--_snackbar-edge) + 48px),
+            black calc(var(--_snackbar-edge) + 60px)
+        ) -64px -64px / calc(100% + 128px) calc(100% + 128px) no-repeat;
+        mask-clip: no-clip;
+    }
+    &.neo-snackbar-exit-radial {
+        .b3-snackbar__content,
+        .b3-snackbar__error {
+            mask-image: radial-gradient(
+                circle at calc(54px + var(--_snackbar-x)) calc(54px + var(--_snackbar-y)),
+                transparent calc(var(--_snackbar-edge) - 6px),
+                black calc(var(--_snackbar-edge) + 6px)
+            );
+        }
+    }
+    .b3-snackbar__error {
+        mask-position: calc(-64px + var(--_snackbar-icon-x)) calc(-64px + var(--_snackbar-icon-y));
+        mask-size: 512px 512px;
+    }
+}
+.neo-snackbar-canvas {
+    position: fixed;
+    pointer-events: none;
+}
+@keyframes neo-snackbar-surface {
+    to {
+        background-color: transparent;
+        border-color: transparent;
+        box-shadow: none;
+        backdrop-filter: none;
+    }
+}
+@keyframes neo-snackbar-glow {
+    to {
+        opacity: 0;
+    }
+}
+@keyframes neo-snackbar-retire {
+    to {
+        visibility: hidden;
+    }
+}

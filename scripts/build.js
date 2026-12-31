@@ -44,6 +44,7 @@ const featureEntries = [
   ...scanFeatureEntries('appearance', 'appearance'),
   ...scanFeatureEntries('extension', 'extension'),
   ...scanFeatureEntries('interface', 'interface'),
+  ...scanFeatureEntries('motion', 'motion'),
   ...scanFeatureEntries('texture', 'texture'),
 ];
 const featureCss = {};
