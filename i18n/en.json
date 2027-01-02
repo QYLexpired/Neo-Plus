@@ -199,6 +199,7 @@
   "glassMaterialMin": "Most transparent",
   "glassMaterialMax": "Most blurred",
   "glassMaterialLevel": "Level ${n} of ${total}",
+  "glassMaterialMobileTip": "This level causes severe performance issues on this device. Frosted glass is used instead.",
   "glassMaterialPerformanceTip": "This setting may reduce performance",
   "glassMaterialUnsupportedTip": "This setting is not supported on this device",
   "glassMaterialReadabilityTip": "This setting may reduce readability",

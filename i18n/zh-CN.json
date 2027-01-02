@@ -199,6 +199,7 @@
   "glassMaterialMin": "最通透",
   "glassMaterialMax": "最模糊",
   "glassMaterialLevel": "第 ${n} 档，共 ${total} 档",
+  "glassMaterialMobileTip": "当前档位在此设备存在严重性能问题，已回退为毛玻璃材质",
   "glassMaterialPerformanceTip": "当前档位可能导致性能降低",
   "glassMaterialUnsupportedTip": "当前档位在此设备不被支持",
   "glassMaterialReadabilityTip": "当前档位可能导致可读性降低",

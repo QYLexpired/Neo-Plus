@@ -3,7 +3,7 @@ import { ensureCss, removeCss } from '../modules/cssloader';
 import { featureCss } from '../modules/csschunks';
 import { setGlassFilters, setGlassPreviewFilter } from '../modules/svgfilter';
 import { buildSettingsTitle, Dialog } from '../modules/dialog';
-import { isMobile } from '../modules/env';
+import { isMobile, isMobileBackend } from '../modules/env';
 import { getPlugin } from '../main/context';
 import { createToggleTransition } from '../modules/viewtransition';
 import { createNeoLifecycleGuard } from '../main/lifecycle';
@@ -52,7 +52,11 @@ const featureTransition = createToggleTransition(enabled => {
   else destroyGlass();
   saveConfig({ 'glass': enabled });
 });
-function applyMaterial(target: HTMLElement, option: Material, luminous: boolean): void {
+function shouldFallbackGlass(): boolean {
+  return isMobile() || isMobileBackend();
+}
+function applyMaterial(target: HTMLElement, selection: Material, luminous: boolean): void {
+  const option = shouldFallbackGlass() && selection['glass-material'] === 'liquid' ? defaultMaterial : selection;
   const material = `neo-glass-material-${option['glass-material']}`;
   const variant = `neo-glass-variant-${option['glass-variant']}`;
   for (const name of materialClasses) {
@@ -68,7 +72,7 @@ function applySettings(): void {
 }
 function enableGlass(): void {
   if (neoFeatureActive) return;
-  setGlassFilters(true);
+  if (!shouldFallbackGlass()) setGlassFilters(true);
   ensureCss('interface-glass', featureCss['interface-glass']);
   document.documentElement.classList.add('neo-glass');
   neoFeatureActive = true;
@@ -156,9 +160,11 @@ export async function showGlassSettings(): Promise<void> {
   await loadConfig();
   if (!isCurrent()) return;
   const initialConfig = readConfig(getConfig());
+  const fallback = shouldFallbackGlass();
   const narrowMobile = isMobile() && window.innerWidth <= 600;
-  const liquidSupported = supportsLiquidGlass();
-  const liquidTip = liquidSupported ? plugin.i18n.glassMaterialPerformanceTip : plugin.i18n.glassMaterialUnsupportedTip;
+  const liquidSupported = !fallback && supportsLiquidGlass();
+  const liquidTip = fallback ? plugin.i18n.glassMaterialMobileTip
+    : liquidSupported ? plugin.i18n.glassMaterialPerformanceTip : plugin.i18n.glassMaterialUnsupportedTip;
   const clearTip = liquidSupported ? plugin.i18n.glassMaterialReadabilityTip : '';
   const levelText = plugin.i18n.glassMaterialLevel.replace('${total}', String(materialOptions.length));
   let snapFrame: number | null = null;
@@ -243,8 +249,12 @@ export async function showGlassSettings(): Promise<void> {
       'glass-luminous': luminousSwitch.checked,
     };
   }
+  if (fallback) {
+    readabilityTip.hidden = true;
+  } else {
+    setGlassPreviewFilter(preview, true);
+  }
   if (narrowMobile) slider.closest('.neo-glass-slider')!.after(performanceTip, readabilityTip);
-  setGlassPreviewFilter(preview, true);
   setFormValues(initialConfig);
   slider.addEventListener('pointerdown', event => {
     if (!event.isPrimary || event.button !== 0) return;
