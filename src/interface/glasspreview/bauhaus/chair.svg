@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" role="img" aria-labelledby="title">
+  <title id="title">钢管家具 · 皮革扶手椅</title>
+  <defs>
+    <path id="rail" d="M126 90L171 213.75"/>
+    <path id="loop" d="M164 167.6L276 212.4Q300 222 300 246V348Q300 372 276 362.4L164 317.6Q140 308 140 284V182Q140 158 164 167.6Z"/>
+    <g id="support" fill="none" stroke="#171b1e" stroke-width="15">
+      <use href="#rail"/>
+      <use href="#rail" stroke="#f6edda" stroke-width="7"/>
+    </g>
+    <g id="side" fill="none" stroke="#171b1e" stroke-width="15">
+      <use href="#loop"/>
+      <use href="#loop" stroke="#98a7aa" stroke-width="9"/>
+      <use href="#loop" stroke="url(#chrome)" stroke-width="7"/>
+      <g transform="translate(261 206.4) rotate(21.8014)" stroke="none">
+        <path fill="#171b1e" d="M0-13H-89A8 13 0 0 0-89 13H0Z"/>
+        <path fill="#484440" d="M-93-6Q-94-10-87-10H-8L-11-6Z"/>
+        <ellipse rx="8" ry="13" fill="#171b1e"/>
+        <ellipse rx="6.5" ry="11" stroke="#f6edda" stroke-width="1.8"/>
+        <path fill="#171b1e" d="M14-7.5H0A4.5 7.5 0 0 0 0 7.5H14Z"/>
+        <path fill="#f6edda" d="M15-3.5H0A2.1 3.5 0 0 0 0 3.5H15Z"/>
+      </g>
+    </g>
+    <g id="brace">
+      <path stroke="#171b1e" stroke-width="14" d="M0 0L275-78.57"/>
+      <path stroke="#f6edda" stroke-width="6" d="M0 0L280-80"/>
+    </g>
+    <linearGradient id="chrome" x2="1" y2="1">
+      <stop offset="0" stop-color="#fcf4da"/>
+      <stop offset="0.25" stop-color="#a6b8bb"/>
+      <stop offset="0.5" stop-color="#fff9e8"/>
+      <stop offset="0.75" stop-color="#909b9e"/>
+      <stop offset="1" stop-color="#fff5db"/>
+    </linearGradient>
+    <linearGradient id="seat" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff652c"/>
+      <stop offset="0.5" stop-color="#e94020"/>
+      <stop offset="1" stop-color="#d6311d"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="400" fill="#f6edda"/>
+  <path fill="#194da3" d="M0 295L600 123.57V400H0Z"/>
+  <!-- Project each bent side onto the floor along the same light direction. -->
+  <g fill="#102c62">
+    <path d="M66 320L330 244.57 490 308.57 226 384Z"/>
+    <path d="M-26 309L213 240.71 258 250.71 19 319Z"/>
+    <g fill="none" stroke="#102c62" stroke-width="14" stroke-linejoin="round">
+      <path id="footprint" d="M136 325.6L248 370.4Q272 380 259 381.5L201 387.9Q188 389.4 164 379.8L52 335Q28 325.4 41 323.9L99 317.5Q112 316 136 325.6Z"/>
+      <use href="#footprint" x="280" y="-80"/>
+      <path d="M136 325.6L416 245.6M66 321L346 241M226 385L506 305M54 314L116 321M218 267.14L280 274.14"/>
+    </g>
+  </g>
+  <use href="#brace" x="136" y="325.6"/>
+  <use href="#side" x="252" y="-72"/>
+  <use href="#support"/>
+  <use href="#support" x="164" y="-46.86"/>
+  <use href="#brace" x="112" y="231"/>
+  <use href="#brace" x="272" y="294.6"/>
+  <!-- Rounded leather backrest, with a return along the left edge. -->
+  <g transform="matrix(1 -.285714 .363636 1 83 95)">
+    <path fill="#171b1e" d="M-13 2Q-13-11 0-11H218Q239-11 239 10V44Q239 55 227 55H12Q-13 55-13 33Z"/>
+    <path fill="#992c20" d="M-13 2Q-13-11 0-11H218Q239-11 239 10V40Q239 50 227 50H11Q-13 50-13 31Z"/>
+    <path fill="#f37b45" d="M-11-6Q-8-11 0-11H218Q235-11 238 3L2 10Q-1-3-11-6Z"/>
+    <rect width="239" height="47" y="-2" rx="11" fill="#e94225"/>
+    <path fill="none" stroke="#171b1e" stroke-width="1.8" stroke-linecap="round"
+      d="M9 11Q9 6 15 6H224Q230 6 230 11M9 32Q9 37 15 37H224Q230 37 230 32"/>
+  </g>
+  <!-- The front roll meets the inner faces of the tubular frame. -->
+  <path fill="#171b1e" d="M120 212Q120 206 131 203L372 134Q384 131 396 136L535 191Q544.5 195 544.5 203Q544.5 212 535 215L292 284.43Q281 287.6 269 283L130 227Q120 223 120 212Z"/>
+  <path fill="#992c20" d="M120 212Q120 206 131 203L372 134Q384 131 396 136L535 191Q544.5 195 544.5 203Q544.5 207 535 210L292 279.43Q281 282.6 269 278L130 222Q120 218 120 212Z"/>
+  <path fill="url(#seat)" d="M128 216Q110 208 131 203L372 134Q384 131 396 136L535 191Q553 199 533 205L293 273.57Q281 277 267 271Z"/>
+  <path fill="none" stroke="#171b1e" stroke-width="1.8" stroke-linecap="round"
+    d="M152 211Q143 207 154 204L375 140.86Q383 138.57 391 142L512 190.4Q522 194.4 511 197.54L293 259.83Q281 263.26 269 258.46Z"/>
+  <path fill="#ff955b" d="M136 203L371 136Q384 132 393 137L380 137ZM286 271L524 205 480 220Z"/>
+  <path fill="none" stroke="#922a20" stroke-width="1.8" stroke-dasharray="3 5" opacity=".68" d="M187 201L379 146Q384 145 389 147L497 190M306 250L486 199"/>
+  <path fill="#fff9df" d="M101 104L270 56 232 70Z"/>
+  <use href="#side" x="-28" y="8"/>
+</svg>

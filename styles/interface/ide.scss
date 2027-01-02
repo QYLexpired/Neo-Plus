@@ -1,6 +1,6 @@
-@use "manager";
+@use "../utils/menu";
 .neo-ide {
-    @include manager.interface-common('[data-id="neo-ide-button"]', '[data-id="neo-interface-button"]');
+    @include menu.menu-active('[data-id="neo-ide-button"]', '[data-id="neo-interface-button"]');
     --_ide-dockitem-margin-top: 8px;
     --_ide-dockitem-margin-bottom: 8px;
     --_ide-dock-bg: var(--b3-theme-background);
@@ -58,7 +58,7 @@
         &.layout--float {
             margin: 0;
             --_ide-dock-bg: var(--b3-theme-background);
-            .neo-frostedglass-scope-global & {
+            .neo-glass-scope-global & {
                 --_ide-dock-bg: oklch(from var(--b3-theme-background) l c h / 0.7);
             }
         }

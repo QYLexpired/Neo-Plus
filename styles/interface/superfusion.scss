@@ -1,4 +1,4 @@
-@use "manager";
+@use "../utils/menu";
 @use "../utils";
 $breadcrumb-height: var(--b3-ui-panel-height, 42px);
 $breadcrumb-offset: var(--_superfusion-breadcrumb-offset, 6px);
@@ -51,7 +51,7 @@ $svg-shadow: drop-shadow(0 0 0.5px var(--b3-theme-background));
     }
 }
 .neo-superfusion {
-    @include manager.interface-common('[data-id="neo-superfusion-button"]', '[data-id="neo-interface-button"]');
+    @include menu.menu-active('[data-id="neo-superfusion-button"]', '[data-id="neo-interface-button"]');
 }
 // 面包屑与正文融合
 .neo-superfusion {
@@ -298,10 +298,7 @@ $svg-shadow: drop-shadow(0 0 0.5px var(--b3-theme-background));
 // 液态玻璃
 .neo-superfusion-mode-liquidglass {
     @include superfusion-tab-protyle-x {
-        container: neo-superfusion-liquidglass / inline-size;
         &::before {
-            --_superfusion-liquidglass-filter: url(#neo-superfusion-liquidglass-5000);
-            --_superfusion-liquidglass-filter-compact: url(#neo-superfusion-liquidglass-5000-compact);
             content: "";
             position: absolute;
             top: 0;
@@ -309,20 +306,10 @@ $svg-shadow: drop-shadow(0 0 0.5px var(--b3-theme-background));
             width: 100%;
             height: calc($combined-height - 4px);
             pointer-events: none;
-            backdrop-filter: var(--_superfusion-liquidglass-filter) saturate(1.5);
+            backdrop-filter: url(#neo-liquidglass-superfusion) saturate(1.5);
             background-color: oklch(from var(--b3-theme-background) l c h / 0.8);
             @include superfusion-strip(var(--_superfusion-liquidglass-strip));
             z-index: 2;
-            html[data-ui-density="compact"] & {
-                backdrop-filter: var(--_superfusion-liquidglass-filter-compact) saturate(1.5);
-            }
-            @for $index from 1 through 10 {
-                $width: $index * 500;
-                @container neo-superfusion-liquidglass (#{$width - 500}px < width <= #{$width}px) {
-                    --_superfusion-liquidglass-filter: url(#neo-superfusion-liquidglass-#{$width});
-                    --_superfusion-liquidglass-filter-compact: url(#neo-superfusion-liquidglass-#{$width}-compact);
-                }
-            }
         }
         & > .protyle-breadcrumb {
             .protyle-breadcrumb__bar {

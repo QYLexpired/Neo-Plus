@@ -2,7 +2,7 @@ import { saveConfig, type Config } from '../main/data';
 import { getThemeMode } from '../modules/thememode';
 import { builtinPresets, type Preset, type ThemeMode } from './definitions';
 import { getLibraryPresets } from './library';
-export type { ThemeMode, PresetMode, PresetGroup, Preset } from './definitions';
+export type { ThemeMode, PresetGroup, Preset } from './definitions';
 export { volChunkSize } from './definitions';
 export function getBuiltinPresets(mode: ThemeMode): Preset[] {
   return builtinPresets.filter((p) => p.mode === 'all' || p.mode === mode);

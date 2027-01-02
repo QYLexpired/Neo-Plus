@@ -38,8 +38,7 @@ function createTextureActionGuard(): () => boolean {
   const revision = ++textureActionRevision;
   return () => isCurrent() && revision === textureActionRevision && getThemeMode() === mode;
 }
-export const textures = [customImageTexture, ...presetTextures];
-export function getTextureKey(mode: 'light' | 'dark'): 'texture-light' | 'texture-dark' {
+function getTextureKey(mode: 'light' | 'dark'): 'texture-light' | 'texture-dark' {
   return mode === 'dark' ? 'texture-dark' : 'texture-light';
 }
 function buildCustomImageMenuItem(i18n: Record<string, string>): MenuItem {
@@ -48,9 +47,9 @@ function buildCustomImageMenuItem(i18n: Record<string, string>): MenuItem {
     icon: 'iconNeoCustomImage',
     label: createSettingsMenuLabel(
       'customImage',
-      i18n.textureCustomImage,
+      i18n[customImageTexture.nameKey],
       i18n.customimageSettings,
-      () => showCustomImageSettings(),
+      () => showCustomImageSettings(selectCustomImageTexture),
     ),
     click: () => {
       const canApply = createTextureActionGuard();
@@ -60,9 +59,7 @@ function buildCustomImageMenuItem(i18n: Record<string, string>): MenuItem {
       } else {
         loadConfig().then(() => {
           if (!canApply()) return;
-          disableTexture();
-          enableCustomImageTexture(getConfig());
-          saveTextureSelection(customImageTexture.key);
+          selectCustomImageTexture();
         }).catch(() => {});
       }
       return true;
@@ -132,11 +129,17 @@ function enablePresetTexture(texture: PresetTextureDefinition): void {
   document.documentElement.classList.add(`neo-texture-${texture.key}`);
   neoActiveTextureKey = texture.key;
 }
+function selectCustomImageTexture(): void {
+  textureActionRevision++;
+  disableTexture();
+  enableCustomImageTexture(getConfig());
+  saveTextureSelection(customImageTexture.key);
+}
 function enableCustomImageTexture(config: Config): void {
   if (neoActiveTextureKey === customImageTexture.key) return;
-  ensureTextureLayer();
+  const layer = ensureTextureLayer();
   ensureCss(`texture-${customImageTexture.key}`, featureCss[`texture-${customImageTexture.key}`]);
-  enableCustomImage(getCustomImagePreset(config));
+  enableCustomImage(layer, getCustomImagePreset(config));
   neoActiveTextureKey = customImageTexture.key;
 }
 function disableTexture(): void {
@@ -149,7 +152,7 @@ function disableTexture(): void {
   );
   removeTextureLayer();
 }
-export function applyTexture(config: Config): void {
+function applyTexture(config: Config): void {
   loadPresetTextureSettings(config);
   const mode = getThemeMode();
   const texKey = getTextureKey(mode);

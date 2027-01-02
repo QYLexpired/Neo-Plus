@@ -1,7 +1,7 @@
 import type { CoreColorKey } from '../main/data';
 export const themeModes = ['light', 'dark'] as const;
 export type ThemeMode = typeof themeModes[number];
-export type PresetMode = ThemeMode | 'all';
+type PresetMode = ThemeMode | 'all';
 export const presetGroups = {
   neuebrutalism: { nameKey: 'colorSchemeGroupNeuebrutalism', icon: 'iconNeoPalette', separator: false, chunked: true },
   library: { nameKey: 'library', icon: 'iconNeoPaletteLibrary', separator: true, chunked: false },

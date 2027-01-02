@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400">
+  <defs>
+    <path id="groove" d="M-10 0Q224-27 610 2"/>
+    <path id="spark" d="M0-13L2-2 10 0 2 2 0 13-2 2-10 0-2-2Z"/>
+    <clipPath id="sun"><circle cx="172" cy="173" r="134"/></clipPath>
+    <clipPath id="disc"><path d="M0 245Q224 218 600 247V400H0Z"/></clipPath>
+    <g id="body">
+      <path fill="#201b26" d="M388 84L611-20V58L413 127Z"/>
+      <path fill="url(#shaft)" d="M421 76L608-10V39L436 103Z"/>
+      <path fill="#fff1c0" d="M428 77L610-5V11L432 88Z"/>
+      <g transform="translate(426 87) rotate(-23)">
+        <rect x="-33" y="-43" width="73" height="86" rx="9" fill="#171721"/>
+        <path fill="#493247" d="M-28-36H35V-17H-28Z"/>
+        <path stroke="#f6bb5d" stroke-width="4" d="M-17-43V43M-8-43V43M18-43V43"/>
+        <path stroke="#ffedbd" stroke-width="3" d="M-29-34H31"/>
+      </g>
+      <path fill="#211c28" d="M143 171Q155 150 203 131L360 67Q384 58 398 80L422 135Q423 152 398 160L293 199Q255 215 240 234L178 234Z"/>
+      <path fill="#443248" d="M149 168Q177 143 216 132L365 72Q382 65 390 83L395 95 198 181Z"/>
+      <path fill="#ffcf73" d="M147 168Q167 146 210 130L356 70Q370 64 382 69L218 137Z"/>
+      <path fill="url(#bodyPaint)" d="M143 171L300 111Q313 108 318 122L325 142Q331 160 313 166Q245 191 224 231L176 231Z"/>
+      <path fill="#ffb72b" d="M143 171L300 111Q311 108 316 119L184 174 159 196Z"/>
+      <path fill="#98223a" d="M159 196L184 174 206 220 224 231H176Z"/>
+      <path fill="#ffedbc" d="M143 171L184 174 159 196Z"/>
+      <path fill="#181723" d="M174 221H244L235 237H179Z"/>
+      <path fill="#ffedbc" d="M196 179Q234 160 304 130Q282 151 243 165L263 161Q235 179 206 190Z"/>
+      <circle cx="364" cy="122" r="17" fill="#17161f"/>
+      <circle cx="364" cy="122" r="11" fill="#f4ab48"/>
+      <path stroke="#692633" stroke-width="4" d="M357 125L371 119"/>
+    </g>
+    <g id="pickup">
+      <use href="#body" transform="translate(26 -20)"/>
+      <path fill="#191821" d="M235 209L162 248 174 255 257 214Z"/>
+      <path fill="#ffe9ad" d="M244 211L163 248 172 251 252 213Z"/>
+      <path fill="#ffedc3" d="M163 248L177 252 171 266Z"/>
+      <path fill="#ef7841" d="M177 252L181 251 171 266Z"/>
+    </g>
+    <linearGradient id="shaft" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffda89"/>
+      <stop offset="0.333" stop-color="#fff6cd"/>
+      <stop offset="0.667" stop-color="#db803d"/>
+      <stop offset="1" stop-color="#853434"/>
+    </linearGradient>
+    <linearGradient id="bodyPaint" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff843c"/>
+      <stop offset="0.5" stop-color="#ef4723"/>
+      <stop offset="1" stop-color="#b32632"/>
+    </linearGradient>
+    <linearGradient id="sunset" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe997"/>
+      <stop offset="0.5" stop-color="#ffc03e"/>
+      <stop offset="1" stop-color="#ff8233"/>
+    </linearGradient>
+  </defs>
+  <path fill="#78203a" d="M0 0H600V400H0Z"/>
+  <path fill="#b62c35" d="M0 138L600 25V400H0Z"/>
+  <path fill="#ed532d" d="M0 202L600 125V400H0Z"/>
+  <circle cx="172" cy="173" r="134" fill="url(#sunset)"/>
+  <g clip-path="url(#sun)">
+    <path fill="#ffe7a7" d="M0 0H320V139H0ZM0 144H320V153H0ZM0 160H320V165H0Z"/>
+    <path fill="#ee552c" d="M0 190H320V195H0ZM0 202H320V211H0ZM0 217H320V234H0Z"/>
+  </g>
+  <g fill="#ffe6ac">
+    <use href="#spark" x="43" y="65"/><use href="#spark" x="300" y="46"/>
+    <circle cx="72" cy="32" r="2.5"/><circle cx="504" cy="172" r="3"/>
+  </g>
+  <g clip-path="url(#disc)">
+    <path fill="#191925" d="M0 216H600V400H0Z"/>
+    <path fill="#403043" d="M35 226H260L402 400H0ZM314 232H361L594 400H546Z"/>
+    <use href="#pickup" transform="translate(0 532) scale(1 -1)" opacity=".38"/>
+    <g fill="none" stroke="#75505a" stroke-width="2">
+      <use href="#groove" y="249"/><use href="#groove" y="256"/><use href="#groove" y="265"/>
+      <use href="#groove" y="277"/><use href="#groove" y="291"/><use href="#groove" y="308"/>
+      <use href="#groove" y="328"/><use href="#groove" y="352"/><use href="#groove" y="380"/><use href="#groove" y="412"/>
+    </g>
+    <path fill="#f4883d" d="M0 245Q114 229 273 235L154 239ZM12 269L128 262 102 266ZM8 303L126 296 71 301ZM13 343L137 336 89 341ZM43 375L165 364 114 371Z"/>
+    <path fill="#ffde87" d="M57 250L225 242 167 246ZM87 269L172 264 238 264 179 267ZM102 282L165 279 137 282Z"/>
+  </g>
+  <use href="#pickup"/>
+  <path fill="#fff7cb" d="M171 258L173 264 187 266 173 268 171 276 169 268 156 266 169 264Z"/>
+  <path fill="#ffbc62" d="M184 265Q229 259 313 261L222 263Z"/>
+  <path fill="none" stroke="#ffe19c" stroke-width="2" d="M470 45L531 19M460 64L553 29"/>
+</svg>

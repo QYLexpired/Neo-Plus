@@ -1,7 +1,7 @@
-@use "manager";
+@use "../utils/menu";
 @use "../utils";
 .neo-cardsearchlist {
-    @include manager.appearance-common('[data-id="neo-cardsearchlist-button"]', '[data-id="neo-appearance-button"]');
+    @include menu.menu-active('[data-id="neo-cardsearchlist-button"]', '[data-id="neo-appearance-button"]');
     #searchList.neo-cardsearchlist,
     #searchUnRefList.neo-cardsearchlist,
     #searchAssetList.neo-cardsearchlist {

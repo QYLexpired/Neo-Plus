@@ -1,4 +1,4 @@
-@use "manager";
+@use "../utils/menu";
 @use "../utils";
 $fix-u: 0.25px;
 $fix-o: 10.25px;
@@ -23,7 +23,7 @@ $selector: "[neo-listbulletline-current]:not(.protyle-wysiwyg--select):not(.prot
   initial-value: 1;
 }
 .neo-listbulletline {
-  @include manager.extension-common(
+  @include menu.menu-active(
     '[data-id="neo-listbulletline-button"]',
     '[data-id="neo-extension-button"]'
   );

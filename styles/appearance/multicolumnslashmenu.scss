@@ -1,6 +1,6 @@
-@use "manager";
+@use "../utils/menu";
 .neo-multicolumnslashmenu {
-    @include manager.appearance-common('[data-id="neo-multicolumnslashmenu-button"]', '[data-id="neo-appearance-button"]');
+    @include menu.menu-active('[data-id="neo-multicolumnslashmenu-button"]', '[data-id="neo-appearance-button"]');
     @media screen and (min-width: 1000px) {
         .protyle-hint.hint--menu {
             box-sizing: border-box;

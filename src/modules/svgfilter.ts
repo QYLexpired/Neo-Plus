@@ -1,6 +1,34 @@
 import { liquidGlassFilters } from './liquidglassfilter';
 const svgId = 'neo-svgfilter';
-function injectSvgFilter(): void {
+type FilterGroup = keyof typeof liquidGlassFilters;
+const glassPreviews = new Set<HTMLElement>();
+function setFilterGroup(group: FilterGroup, enabled: boolean): void {
+  const id = `${svgId}-${group}`;
+  const current = document.getElementById(id);
+  if (!enabled) {
+    current?.remove();
+    return;
+  }
+  if (current) return;
+  const svg = document.getElementById(svgId);
+  if (!svg) return;
+  const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+  defs.id = id;
+  defs.innerHTML = liquidGlassFilters[group];
+  svg.appendChild(defs);
+}
+export function setGlassFilters(enabled: boolean): void {
+  setFilterGroup('glass', enabled);
+}
+export function setGlassPreviewFilter(preview: HTMLElement, enabled: boolean): void {
+  if (enabled) glassPreviews.add(preview);
+  else glassPreviews.delete(preview);
+  setFilterGroup('preview', glassPreviews.size > 0);
+}
+export function setSuperFusionFilter(enabled: boolean): void {
+  setFilterGroup('superfusion', enabled);
+}
+export function initSvgFilter(): void {
   if (document.getElementById(svgId)) return;
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.id = svgId;
@@ -24,19 +52,10 @@ function injectSvgFilter(): void {
         <feMergeNode in="SourceGraphic"/>
       </feMerge>
     </filter>
-    ${Object.values(liquidGlassFilters).join('\n    ')}
   </defs>`;
   document.head.appendChild(svg);
 }
-function removeSvgFilter(): void {
-  const el = document.getElementById(svgId);
-  if (el) {
-    el.remove();
-  }
-}
-export function initSvgFilter(): void {
-  injectSvgFilter();
-}
 export function destroySvgFilter(): void {
-  removeSvgFilter();
+  glassPreviews.clear();
+  document.getElementById(svgId)?.remove();
 }

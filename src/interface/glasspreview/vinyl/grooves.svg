@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400">
+  <defs>
+    <clipPath id="disc"><circle r="365"/></clipPath>
+    <path id="groove" d="M356 0
+      a353 353 0 0 1 -706 0a347 347 0 0 1 694 0
+      a341 341 0 0 1 -682 0a335 335 0 0 1 670 0
+      a329 329 0 0 1 -658 0a323 323 0 0 1 646 0
+      a317 317 0 0 1 -634 0a311 311 0 0 1 622 0
+      a305 305 0 0 1 -610 0a299 299 0 0 1 598 0
+      a293 293 0 0 1 -586 0a287 287 0 0 1 574 0
+      a281 281 0 0 1 -562 0a275 275 0 0 1 550 0
+      a269 269 0 0 1 -538 0a263 263 0 0 1 526 0
+      a257 257 0 0 1 -514 0a251 251 0 0 1 502 0
+      a245 245 0 0 1 -490 0a239 239 0 0 1 478 0
+      a233 233 0 0 1 -466 0a227 227 0 0 1 454 0
+      a221 221 0 0 1 -442 0a215 215 0 0 1 430 0
+      a209 209 0 0 1 -418 0a203 203 0 0 1 406 0
+      a197 197 0 0 1 -394 0a191 191 0 0 1 382 0
+      a185 185 0 0 1 -370 0a179 179 0 0 1 358 0
+      a173 173 0 0 1 -346 0a167 167 0 0 1 334 0
+      a161 161 0 0 1 -322 0a155 155 0 0 1 310 0
+      a149 149 0 0 1 -298 0a143 143 0 0 1 286 0"/>
+    <clipPath id="light"><path d="M0 0L139-380 294-301ZM0 0L411 23 372 110Z"/></clipPath>
+    <clipPath id="glint"><path d="M0 0L188-380 235-367ZM0 0L364 49 365 69Z"/></clipPath>
+    <linearGradient id="label" gradientUnits="userSpaceOnUse" x1="-74" y1="-74" x2="74" y2="74">
+      <stop offset="0" stop-color="#ffe181"/>
+      <stop offset="0.5" stop-color="#ffba34"/>
+      <stop offset="1" stop-color="#f68a28"/>
+    </linearGradient>
+    <linearGradient id="lacquer" x2="1" y2="1">
+      <stop offset="0" stop-color="#110f20"/>
+      <stop offset="0.5" stop-color="#302537"/>
+      <stop offset="1" stop-color="#100f19"/>
+    </linearGradient>
+    <linearGradient id="reflection" x2="1" y2="1">
+      <stop offset="0" stop-color="#534153"/>
+      <stop offset="0.5" stop-color="#282535"/>
+      <stop offset="1" stop-color="#815564"/>
+    </linearGradient>
+  </defs>
+  <path fill="#89213a" d="M0 0H600V400H0Z"/>
+  <path fill="#e6492c" d="M0 0H600V135L0 374Z"/>
+  <path fill="#ffba36" d="M0 0H600V40L0 185Z"/>
+  <g transform="translate(198 264) rotate(-18) scale(1.29 .86)">
+    <circle cy="15" r="369" fill="#100f1c"/>
+    <circle r="369" fill="url(#lacquer)" stroke="#552941" stroke-width="3"/>
+    <g clip-path="url(#disc)">
+      <path fill="url(#reflection)" d="M0 0L84-410 341-248ZM0 0L398 12 381 138ZM0 0L-378-162-321-317Z"/>
+      <path fill="#68515b" d="M0 0L137-410 226-389ZM0 0L391 19 380 62Z"/>
+      <g fill="none" stroke-width="3">
+        <use href="#groove" stroke="#725568"/>
+        <use href="#groove" stroke="#0b0b16" y="4" stroke-width="4"/>
+        <use href="#groove" stroke="#c38068" clip-path="url(#light)"/>
+        <use href="#groove" stroke="#fff1c1" clip-path="url(#glint)" stroke-width="2.5"/>
+        <path stroke="#171521" stroke-width="6" d="M-302 0a299 299 0 1 1 598 0a293 293 0 1 1-586 0M-218 0a215 215 0 1 1 430 0a209 209 0 1 1-418 0"/>
+        <circle r="364" stroke="#fcad66" stroke-width="2"/>
+      </g>
+    </g>
+    <g fill="none" stroke="#ffcf85" stroke-width="2">
+      <circle r="137" stroke="#a96044" stroke-width="3"/><circle r="140" stroke="#ffd690"/>
+      <circle r="151" stroke-dasharray="52 165 12 245" opacity=".58"/>
+    </g>
+    <g transform="scale(1.81)">
+      <circle r="74" fill="url(#label)"/>
+      <path fill="#f05a2e" d="M-74 0A74 74 0 0 1 74 0Z"/>
+      <circle cy="-21" r="32" fill="#ffedbd"/>
+      <path fill="#f05a2e" d="M-32-12H32V-7H-32ZM-32-3H32V2H-32Z"/>
+      <path fill="url(#label)" d="M-32 2H32V13H-32Z"/>
+      <circle r="66" fill="none" stroke="#722335" stroke-width="2"/>
+      <g fill="#482133" font-family="Helvetica Neue,Arial,sans-serif" font-weight="900" text-anchor="middle">
+        <text y="35" font-size="21" letter-spacing="2">DUSK</text>
+        <text y="49" font-size="9" letter-spacing="1">STEREO</text>
+        <text x="-47" y="11" font-size="14">A</text>
+        <text x="44" y="11" font-size="13">33⅓</text>
+      </g>
+      <circle r="9" fill="#191925"/>
+    </g>
+  </g>
+</svg>

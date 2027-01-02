@@ -1,0 +1,162 @@
+@use "../utils";
+.neo-glass-picker {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 58%;
+    gap: 16px;
+    align-items: start;
+    .b3-label__text {
+        word-break: normal;
+        text-wrap: pretty;
+    }
+    @media (max-width: 600px) {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+    }
+}
+.neo-glass-preview {
+    position: relative;
+    isolation: isolate;
+    container-type: inline-size;
+    overflow: hidden;
+    aspect-ratio: 536 / 360;
+    @include utils.superellipse(utils.$radius-card);
+    background-color: var(--b3-theme-background);
+    color: var(--b3-theme-on-background);
+}
+.neo-glass-preview-story {
+    position: absolute;
+    inset: 0;
+    overflow: auto;
+    scrollbar-width: none;
+    overscroll-behavior: contain;
+    word-break: normal;
+    line-height: 1.4;
+    .neo-glass-preview-cover {
+        display: block;
+        width: 100%;
+        aspect-ratio: 640 / 430;
+        & + strong {
+            position: relative;
+            box-sizing: border-box;
+            height: 28cqw;
+            margin: -28cqw 0 0;
+            padding: 14cqw 6cqw 0;
+            background: linear-gradient(transparent, rgb(10 9 18 / 76%));
+            color: #fffdf3;
+            font-size: 8cqw;
+            font-weight: 800;
+            letter-spacing: -0.025em;
+            text-shadow: 0 0.2cqw 1cqw rgb(0 0 0 / 28%);
+            line-height: 1.2;
+        }
+    }
+    [data-section="glassPreviewGarden"] + strong {
+        background: linear-gradient(transparent 20%, rgb(15 77 79 / 62%) 73%, rgb(15 77 79 / 74%));
+        text-shadow: 0 0.2cqw 1cqw rgb(16 68 69 / 42%);
+    }
+    .neo-glass-preview-image {
+        display: block;
+        width: 88%;
+        aspect-ratio: 3 / 2;
+        margin: 0 auto;
+        @include utils.superellipse(utils.$radius-card);
+    }
+    strong {
+        display: block;
+        margin: 4cqw 6cqw 0;
+        font-size: 5.5cqw;
+    }
+    p {
+        margin: 2cqw 6cqw 5cqw;
+        font-size: 4.5cqw;
+    }
+}
+.neo-glass-preview-toolbar {
+    position: absolute;
+    inset: 3cqw 3cqw auto;
+    display: flex;
+    gap: 2.6cqw;
+    height: 13.3cqw;
+    pointer-events: none;
+    svg {
+        width: 7.4cqw;
+        height: 7.4cqw;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+    .neo-glass-preview-control {
+        display: flex;
+        align-items: center;
+        justify-content: space-evenly;
+        position: relative;
+        border-radius: 100cqw;
+        color: var(--b3-theme-on-background);
+        transition: background-color 180ms ease;
+    }
+    .neo-glass-preview-search {
+        flex: 1;
+        justify-content: flex-start;
+        padding-left: 3cqw;
+        gap: 2.5cqw;
+        font-size: 4.5cqw;
+        font-weight: 600;
+        svg {
+            width: 5.6cqw;
+            height: 5.6cqw;
+        }
+    }
+}
+.neo-glass-slider {
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr) 30px;
+    align-items: center;
+    margin-top: 8px;
+    button {
+        display: flex;
+        align-items: center;
+        height: 32px;
+        padding: 0;
+        border: none;
+        background: none;
+        color: var(--b3-theme-on-surface);
+        cursor: pointer;
+        transition: var(--b3-color-transition);
+        &:hover {
+            color: var(--b3-theme-on-background);
+        }
+        &:last-child {
+            justify-content: flex-end;
+        }
+        svg {
+            width: 22px;
+            height: 22px;
+        }
+    }
+}
+.neo-glass-range {
+    position: relative;
+    .b3-slider {
+        display: block;
+        width: 100%;
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+    }
+}
+.neo-glass-ticks {
+    position: absolute;
+    inset: calc(50% + 10px) calc((var(--_slider-thumb-width) - 3px) / 2) auto;
+    display: flex;
+    justify-content: space-between;
+    pointer-events: none;
+    span {
+        width: 3px;
+        height: 3px;
+        border-radius: 50%;
+        background-color: var(--b3-theme-on-surface);
+        opacity: 0.5;
+    }
+}

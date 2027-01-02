@@ -1,10 +1,6 @@
-@use "manager";
+@use "../utils/menu";
 .neo-fluidcursor {
-    @include manager.extension-common('[data-id="neo-fluidcursor-button"]', '[data-id="neo-extension-button"]');
-    .neo-fluidcursor-filters {
-        position: fixed;
-        pointer-events: none;
-    }
+    @include menu.menu-active('[data-id="neo-fluidcursor-button"]', '[data-id="neo-extension-button"]');
     .neo-fluidcursor-refraction {
         position: fixed;
         top: 0;

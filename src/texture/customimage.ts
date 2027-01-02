@@ -13,9 +13,9 @@ import {
   type CustomImageSource,
 } from '../main/data';
 import { getThemeMode } from '../modules/thememode';
-export type { CustomImageConfigKey, CustomImageValues, CustomImageSource };
 interface CustomImageCssBinding {
   cssVar: string;
+  dependsOn?: readonly CustomImageConfigKey[];
   toCss: (raw: string, values: Readonly<CustomImageValues>) => string;
 }
 interface CustomImageNumericRule {
@@ -23,7 +23,7 @@ interface CustomImageNumericRule {
   max?: number;
   step: number;
 }
-export interface CustomImageField {
+interface CustomImageField {
   configKey: CustomImageConfigKey;
   defaultRaw: string;
   css: readonly CustomImageCssBinding[];
@@ -141,15 +141,15 @@ const fieldDefs: CustomImageField[] = [
     { cssVar: '--_customimage-zlevel', toCss: raw => zlevelMap[raw] ?? zlevelMap.topmost },
   ], inputId: 'neo-customimage-zlevel', tooltipId: '', event: 'change', tooltipSuffix: '' },
   { configKey: 'customimage-layout-opacity', defaultRaw: '0.9', css: [
-    { cssVar: '--_customimage-layout-opacity', toCss: (raw, values) => values['customimage-zlevel'] === 'backdrop' ? raw : '1' },
+    { cssVar: '--_customimage-layout-opacity', dependsOn: ['customimage-zlevel'], toCss: (raw, values) => values['customimage-zlevel'] === 'backdrop' ? raw : '1' },
   ], numeric: { min: 0.5, max: 1, step: 0.01 }, inputId: 'neo-customimage-layout-opacity', tooltipId: 'neo-customimage-layout-opacity-tooltip', event: 'input', tooltipSuffix: '' },
   { configKey: 'customimage-fill-mode', defaultRaw: 'scale', css: [
-    { cssVar: '--_customimage-repeat', toCss: (raw, values) => {
+    { cssVar: '--_customimage-repeat', dependsOn: ['customimage-fill-repeat'], toCss: (raw, values) => {
       if (raw === 'tile') return 'repeat';
       if (raw === 'custom') return values['customimage-fill-repeat'] === 'true' ? 'repeat' : 'no-repeat';
       return 'no-repeat';
     } },
-    { cssVar: '--_customimage-size', toCss: (raw, values) => {
+    { cssVar: '--_customimage-size', dependsOn: ['customimage-fill-width', 'customimage-fill-height', 'customimage-fill-unit'], toCss: (raw, values) => {
       if (raw === 'tile') return 'auto';
       if (raw === 'custom') {
         const width = values['customimage-fill-width'];
@@ -168,22 +168,21 @@ const fieldDefs: CustomImageField[] = [
 const defaultConfig = Object.freeze(Object.fromEntries(
   fieldDefs.map(field => [field.configKey, field.defaultRaw]),
 ) as CustomImageValues);
+function normalizeFieldValue(field: CustomImageField, raw: CustomImageSource[CustomImageConfigKey]): string {
+  let value: string;
+  if (typeof raw === 'string' && raw !== '') value = raw;
+  else if (typeof raw === 'number' && Number.isFinite(raw)) value = String(raw);
+  else if (typeof raw === 'boolean') value = String(raw);
+  else return field.defaultRaw;
+  if (!field.numeric) return value;
+  const numericValue = Number(value.trim());
+  if (!Number.isFinite(numericValue)) return field.defaultRaw;
+  return String(Math.min(field.numeric.max ?? Number.POSITIVE_INFINITY, Math.max(field.numeric.min, numericValue)));
+}
 function normalizeCustomImageValues(source?: CustomImageSource | null): CustomImageValues {
   const values = { ...defaultConfig };
   for (const field of fieldDefs) {
-    const raw = source?.[field.configKey];
-    let value: string | null = null;
-    if (typeof raw === 'string' && raw !== '') value = raw;
-    else if (typeof raw === 'number' && Number.isFinite(raw)) value = String(raw);
-    else if (typeof raw === 'boolean') value = String(raw);
-    if (value === null) continue;
-    if (field.numeric) {
-      const numericValue = Number(value.trim());
-      if (!Number.isFinite(numericValue)) continue;
-      const boundedValue = Math.min(field.numeric.max ?? Number.POSITIVE_INFINITY, Math.max(field.numeric.min, numericValue));
-      value = String(boundedValue);
-    }
-    values[field.configKey] = value;
+    values[field.configKey] = normalizeFieldValue(field, source?.[field.configKey]);
   }
   return values;
 }
@@ -197,31 +196,35 @@ function writeInputValue(input: CustomImageInput, value: string): void {
   else input.value = value;
 }
 let neoFeatureActive = false;
-function applyCustomImageCss(config?: CustomImageSource | null): void {
-  const style = document.documentElement.style;
-  const values = normalizeCustomImageValues(config);
+let textureLayer: HTMLElement | null = null;
+let imagePreviewOwner: symbol | null = null;
+let imagePreviewRevision = 0;
+function getFieldStyle(key: CustomImageConfigKey): CSSStyleDeclaration | undefined {
+  return key === 'customimage-layout-opacity' ? document.documentElement.style : textureLayer?.style;
+}
+function applyCustomImageCss(values: CustomImageValues, changedKey?: CustomImageConfigKey): void {
   for (const field of fieldDefs) {
     for (const binding of field.css) {
-      style.setProperty(binding.cssVar, binding.toCss(values[field.configKey], values));
+      if (changedKey && field.configKey !== changedKey && !binding.dependsOn?.includes(changedKey)) continue;
+      getFieldStyle(field.configKey)?.setProperty(binding.cssVar, binding.toCss(values[field.configKey], values));
     }
   }
 }
-function clearCustomImageCss(): void {
-  const style = document.documentElement.style;
-  for (const field of fieldDefs) {
-    for (const binding of field.css) style.removeProperty(binding.cssVar);
-  }
-}
-export function enableCustomImage(config?: CustomImageSource | null): void {
+export function enableCustomImage(layer: HTMLElement, config?: CustomImageSource | null): void {
   if (neoFeatureActive) return;
+  textureLayer = layer;
   document.documentElement.classList.add('neo-texture-customimage');
   neoFeatureActive = true;
-  applyCustomImageCss(config ?? {});
+  applyCustomImageCss(normalizeCustomImageValues(config));
 }
 export function destroyCustomImage(): void {
+  imagePreviewOwner = null;
   neoFeatureActive = false;
   document.documentElement.classList.remove('neo-texture-customimage');
-  clearCustomImageCss();
+  for (const field of fieldDefs) {
+    for (const binding of field.css) getFieldStyle(field.configKey)?.removeProperty(binding.cssVar);
+  }
+  textureLayer = null;
 }
 type ThemeMode = ReturnType<typeof getThemeMode>;
 function getCurrentPresetName(config: Config, mode: ThemeMode): string {
@@ -417,16 +420,21 @@ function buildSettingsHTML(i18n: Record<string, string>, mode: ThemeMode): strin
   const positionSliders = positionSliderKeys.map(k => sliderHTML(i18n, getSliderConfig(k)!)).join('');
   return `<div class="b3-dialog__content">
   <div class="config__tab-container">
+    ${neoFeatureActive ? '' : `
+    <div class="fn__flex neo-customimage-notice" style="justify-content:center;align-items:center;gap:8px;text-align:center;color:var(--b3-theme-on-surface);font-size:0.9em">
+      <span>${t(i18n, 'customimagePreviewDisabled')}</span>
+      <button type="button" class="b3-button b3-button--text" id="neo-customimage-enable" style="font-weight:bold">${t(i18n, 'customimageEnable')}</button>
+    </div>`}
     <div class="config-group">
-      <div class="config-title">${t(i18n, 'customimagePresetTip')}</div>
+      <div class="config-title">${t(i18n, 'presetGroupTitle')}</div>
       <div class="config-items">
         <label class="fn__flex b3-label config-item">
           <div class="fn__flex-1 config-item__main">
-            <div class="config-name">${t(i18n, mode === 'dark' ? 'customimagePresetSelectDark' : 'customimagePresetSelectLight')}</div>
-            <div class="b3-label__text">${t(i18n, 'customimagePresetSelectTip')}</div>
+            <div class="config-name">${t(i18n, mode === 'dark' ? 'presetSelectDark' : 'presetSelectLight')}</div>
+            <div class="b3-label__text">${t(i18n, 'presetSelectTip')}</div>
           </div>
           <span class="fn__space"></span>
-          <button type="button" class="b3-select fn__flex-center fn__size200 fn__ellipsis" style="text-align:left" id="neo-customimage-preset-select" aria-label="${t(i18n, mode === 'dark' ? 'customimagePresetSelectDark' : 'customimagePresetSelectLight')}" aria-haspopup="listbox" aria-expanded="false">&nbsp;</button>
+          <button type="button" class="b3-select fn__flex-center fn__size200 fn__ellipsis" style="text-align:left" id="neo-customimage-preset-select" aria-label="${t(i18n, mode === 'dark' ? 'presetSelectDark' : 'presetSelectLight')}" aria-haspopup="listbox" aria-expanded="false">&nbsp;</button>
         </label>
       </div>
     </div>
@@ -459,9 +467,9 @@ function buildSettingsHTML(i18n: Record<string, string>, mode: ThemeMode): strin
 <div class="b3-dialog__action">
   <button class="b3-button b3-button--cancel" id="neo-customimage-cancel">${t(i18n, 'close')}</button>
   <span class="fn__space"></span>
-  <button class="b3-button" id="neo-customimage-new-preset">${t(i18n, 'customimageNewPreset')}</button>
+  <button class="b3-button" id="neo-customimage-new-preset">${t(i18n, 'presetNew')}</button>
   <span class="fn__space"></span>
-  <button class="b3-button" id="neo-customimage-update-preset" disabled>${t(i18n, 'customimageUpdatePreset')}</button>
+  <button class="b3-button" id="neo-customimage-update-preset" disabled>${t(i18n, 'presetUpdate')}</button>
   <span class="fn__space"></span>
   <button class="b3-button b3-button--text" id="neo-customimage-confirm">${t(i18n, 'confirm')}</button>
 </div>`;
@@ -487,7 +495,7 @@ function confirmPresetAction(title: string, content: string, action: string, can
     });
   });
 }
-export async function showCustomImageSettings(): Promise<void> {
+export async function showCustomImageSettings(enableTexture: () => void): Promise<void> {
   const plugin = getPlugin();
   if (!plugin) return;
   const isScopeCurrent = createDialogScopeGuard('texture');
@@ -504,8 +512,11 @@ export async function showCustomImageSettings(): Promise<void> {
   let initialConfig = readConfig(config, mode);
   let saving = false;
   let pickingAsset = false;
+  let pathRevision = 0;
   let presetMenu: ReturnType<typeof openSearchableMenu> | null = null;
   let closePromptOpen = false;
+  const owner = Symbol();
+  const initialRevision = imagePreviewRevision;
   function canPreview(): boolean {
     return isCurrent() && getThemeMode() === mode && neoFeatureActive;
   }
@@ -515,7 +526,10 @@ export async function showCustomImageSettings(): Promise<void> {
     content: buildSettingsHTML(i18n, mode),
     destroyCallback: () => {
       presetMenu?.close();
-      if (canPreview() && hasUnsavedChanges()) applyCustomImageCss(readConfig(getConfig(), mode));
+      if (imagePreviewOwner !== owner) return;
+      imagePreviewOwner = null;
+      imagePreviewRevision += 1;
+      if (canPreview()) applyCustomImageCss(readConfig(getConfig(), mode));
     },
   });
   dialog.element.classList.add('neo-settings-dialog');
@@ -531,26 +545,30 @@ export async function showCustomImageSettings(): Promise<void> {
     input: dialog.element.querySelector('#' + f.inputId) as CustomImageInput | null,
     tooltip: f.tooltipId ? dialog.element.querySelector('#' + f.tooltipId) as HTMLElement | null : null,
   }));
-  function getFormValues(): CustomImageValues {
-    const source: CustomImageSource = {};
-    for (const { field, input } of fieldDom) {
-      if (input) source[field.configKey] = readInputValue(input);
+  const draft = { ...initialConfig };
+  const customFillKeys: CustomImageConfigKey[] = [
+    'customimage-fill-width', 'customimage-fill-height', 'customimage-fill-unit', 'customimage-fill-repeat',
+  ];
+  function previewDraft(changedKey?: CustomImageConfigKey): void {
+    if (!canPreview() || !dialog.element.isConnected) return;
+    if (imagePreviewOwner !== owner) {
+      if (imagePreviewOwner || initialRevision !== imagePreviewRevision) changedKey = undefined;
+      imagePreviewOwner = owner;
     }
-    return normalizeCustomImageValues(source);
+    imagePreviewRevision += 1;
+    applyCustomImageCss(draft, changedKey);
   }
-  const buildPresetFromDom = (): Partial<CustomImageValues> => {
-    const preset: Partial<CustomImageValues> = getFormValues();
+  function getFormValues(): Partial<CustomImageValues> {
+    const preset: Partial<CustomImageValues> = { ...draft };
     if (preset['customimage-fill-mode'] !== 'custom') {
-      delete preset['customimage-fill-width'];
-      delete preset['customimage-fill-height'];
-      delete preset['customimage-fill-unit'];
-      delete preset['customimage-fill-repeat'];
+      for (const key of customFillKeys) delete preset[key];
     }
     return preset;
-  };
+  }
   function hasUnsavedChanges(): boolean {
-    const preset = buildPresetFromDom();
-    return fieldDefs.some(({ configKey }) => preset[configKey] !== undefined && preset[configKey] !== initialConfig[configKey]);
+    const custom = draft['customimage-fill-mode'] === 'custom';
+    return fieldDefs.some(({ configKey }) => draft[configKey] !== initialConfig[configKey]
+      && (custom || !customFillKeys.includes(configKey)));
   }
   function updateButtonState(): void {
     updateButton.disabled = saving || !selected || !hasUnsavedChanges();
@@ -564,16 +582,18 @@ export async function showCustomImageSettings(): Promise<void> {
     layoutOpacityWrap?.classList.toggle('fn__none', level !== 'backdrop');
   };
   function setFormValues(values: CustomImageValues, updatePreview = false): void {
+    pathRevision += 1;
     for (const { field, input, tooltip } of fieldDom) {
       if (!input) continue;
       const value = values[field.configKey];
       writeInputValue(input, value);
+      draft[field.configKey] = normalizeFieldValue(field, readInputValue(input));
       if (tooltip) tooltip.setAttribute('aria-label', value + field.tooltipSuffix);
     }
     updateFillCustomVisibility(values['customimage-fill-mode']);
     updateLayoutOpacityVisibility(values['customimage-zlevel']);
     updateButtonState();
-    if (updatePreview && canPreview()) applyCustomImageCss(values);
+    if (updatePreview) previewDraft();
   }
   function updatePresetButton(): void {
     presetButton.value = selected;
@@ -585,6 +605,8 @@ export async function showCustomImageSettings(): Promise<void> {
       return false;
     }
     if (saving) return false;
+    const revision = imagePreviewRevision;
+    const switching = !preserveDraft && name !== selected;
     saving = true;
     const controls = dialog.element.querySelectorAll<CustomImageInput | HTMLButtonElement>('input, textarea, select, button');
     controls.forEach(control => { control.disabled = true; });
@@ -596,18 +618,20 @@ export async function showCustomImageSettings(): Promise<void> {
     expected[currentKey] = config[currentKey];
     try {
       const result = await saveConfigIfUnchanged(patch, expected, () => isCurrent() && dialog.element.isConnected);
-      if (!result) {
-        if (isCurrent()) showMessage(i18n.customimagePresetsChanged);
+      if (!isCurrent() || !dialog.element.isConnected) return false;
+      const latest = getConfig();
+      if (!result || latest[presetsKey] !== nextPresets || latest[currentKey] !== name) {
+        showMessage(i18n.customimagePresetsChanged);
         return false;
       }
-      if (!isCurrent() || !dialog.element.isConnected) return false;
-      config = { ...config, ...patch };
+      config = latest;
       presets = nextPresets;
       selected = name;
       initialConfig = readConfig(config, mode);
       updatePresetButton();
       if (!preserveDraft) {
-        setFormValues(initialConfig, true);
+        const preview = !imagePreviewOwner || imagePreviewOwner === owner || (switching && revision === imagePreviewRevision);
+        setFormValues(initialConfig, preview);
       }
       return result;
     } catch {
@@ -623,49 +647,64 @@ export async function showCustomImageSettings(): Promise<void> {
   }
   setFormValues(initialConfig);
   updatePresetButton();
-  const applyCssFromDom = (): void => {
-    if (!canPreview()) return;
-    applyCustomImageCss(getFormValues());
-  };
   for (const { field, input, tooltip } of fieldDom) {
     if (!input) continue;
     input.addEventListener(field.event, () => {
+      if (input === pathInput) pathRevision += 1;
       const v = readInputValue(input);
       if (tooltip && field.tooltipSuffix !== undefined) tooltip.setAttribute('aria-label', v + field.tooltipSuffix);
       if (field.configKey === 'customimage-fill-mode') updateFillCustomVisibility(v);
       if (field.configKey === 'customimage-zlevel') updateLayoutOpacityVisibility(v);
+      const value = normalizeFieldValue(field, v);
+      if (draft[field.configKey] === value) return;
+      draft[field.configKey] = value;
       updateButtonState();
-      applyCssFromDom();
+      previewDraft(field.configKey);
     });
   }
   async function handleAssetClick(): Promise<void> {
     if (!isCurrent() || saving || pickingAsset || !dialog.element.isConnected) return;
+    const revision = imagePreviewRevision;
+    const originalPathRevision = pathRevision;
     pickingAsset = true;
     assetButton.disabled = true;
     try {
       const result = await openAssetPicker({
         exts: ['png', 'jpg', 'jpeg', 'jpe', 'jfif', 'pjp', 'pjpeg', 'webp', 'gif', 'apng', 'svg', 'avif', 'bmp'],
       });
-      if (!isCurrent() || !dialog.element.isConnected || saving || !result) return;
+      if (!isCurrent() || !dialog.element.isConnected || saving || !result || pathRevision !== originalPathRevision) return;
       const path = result.path;
       pathInput.value = /[,()"'\\\n\r\f]/.test(path)
         ? `"${path.replace(/["\\\n\r\f]/g, ch => `\\${ch.charCodeAt(0).toString(16)} `)}"`
         : path;
-      pathInput.dispatchEvent(new Event('input', { bubbles: true }));
+      if (imagePreviewOwner === owner || revision === imagePreviewRevision) {
+        pathInput.dispatchEvent(new Event('input', { bubbles: true }));
+      } else {
+        draft['customimage-info'] = pathInput.value;
+        updateButtonState();
+      }
     } catch {
       if (isCurrent() && dialog.element.isConnected) showMessage(i18n.customimageAssetPickerFailed);
     } finally {
       pickingAsset = false;
       if (isCurrent() && dialog.element.isConnected) {
         assetButton.disabled = saving;
-        if (!saving) assetButton.focus({ preventScroll: true });
+        if (!saving && revision === imagePreviewRevision) assetButton.focus({ preventScroll: true });
       }
     }
   }
   assetButton.addEventListener('click', handleAssetClick);
+  dialog.element.querySelector('#neo-customimage-enable')?.addEventListener('click', () => {
+    if (!isCurrent() || !dialog.element.isConnected || saving || pickingAsset || closePromptOpen) return;
+    enableTexture();
+    if (!canPreview()) return;
+    previewDraft();
+    dialog.element.querySelector('.neo-customimage-notice')?.remove();
+    presetButton.focus({ preventScroll: true });
+  });
   resetButton.addEventListener('click', () => {
     if (!isCurrent() || !dialog.element.isConnected || saving || pickingAsset || closePromptOpen) return;
-    setFormValues({ ...defaultConfig, 'customimage-info': getFormValues()['customimage-info'] }, true);
+    setFormValues({ ...defaultConfig, 'customimage-info': draft['customimage-info'] }, true);
   });
   dialog.element.querySelectorAll<HTMLElement>('[data-tip-key]').forEach(btnEl => {
     btnEl.addEventListener('click', () => {
@@ -687,7 +726,7 @@ export async function showCustomImageSettings(): Promise<void> {
       return;
     }
     closePromptOpen = true;
-    void confirmPresetAction(i18n.customimageUnsavedTitle, i18n.customimageUnsavedContent, i18n.customimageUnsavedExit, i18n.customimageUnsavedBack)
+    void confirmPresetAction(i18n.presetUnsavedTitle, i18n.presetUnsavedContent, i18n.presetUnsavedExit, i18n.back)
       .then(discard => {
         closePromptOpen = false;
         if (discard) originalDestroy();
@@ -704,10 +743,10 @@ export async function showCustomImageSettings(): Promise<void> {
       if (closeDialog) dialog.destroy();
       return;
     }
-    if (!selected) { showMessage(i18n.customimagePresetNotSelected); return; }
-    const result = await persist({ ...presets, [selected]: buildPresetFromDom() }, selected);
+    if (!selected) { showMessage(i18n.presetNotSelected); return; }
+    const result = await persist({ ...presets, [selected]: getFormValues() }, selected);
     if (result) {
-      if (result === 'saved') showNamedMessage(i18n.customimagePresetUpdated, selected);
+      if (result === 'saved') showNamedMessage(i18n.presetUpdated, selected);
       if (closeDialog) dialog.destroy();
     }
   }
@@ -723,40 +762,40 @@ export async function showCustomImageSettings(): Promise<void> {
     presetMenu = openSearchableMenu(
       presetButton,
       Object.keys(presets).map(name => ({ key: name, label: name })),
-      i18n.customimagePresetSearch,
-      mode === 'dark' ? i18n.customimagePresetSelectDark : i18n.customimagePresetSelectLight,
+      i18n.presetSearch,
+      mode === 'dark' ? i18n.presetSelectDark : i18n.presetSelectLight,
       async name => {
         if (!name || name === selected) return;
-        if (hasUnsavedChanges() && !await confirmPresetAction(i18n.customimagePresetSwitchTitle, i18n.customimagePresetSwitchContent, i18n.customimagePresetSwitchConfirm, i18n.customimagePresetSwitchCancel)) return;
+        if (hasUnsavedChanges() && !await confirmPresetAction(i18n.presetUnsavedTitle, i18n.presetSwitchContent, i18n.presetSwitchConfirm, i18n.back)) return;
         await persist(presets, name);
       },
       () => { presetMenu = null; },
       [
-        { label: i18n.customimageRenamePreset, icon: 'iconEdit', rename: renamePreset },
-        { label: i18n.customimageDelete, icon: 'iconTrashcan', click: deletePreset },
+        { label: i18n.presetRename, icon: 'iconEdit', rename: renamePreset },
+        { label: i18n.presetDelete, icon: 'iconTrashcan', click: deletePreset },
       ],
     );
   });
   async function deletePreset(name: string): Promise<void> {
     if (!isCurrent() || saving || !Object.prototype.hasOwnProperty.call(presets, name)) return;
-    if (!await confirmPresetAction(i18n.customimagePresetDeleteConfirmTitle, i18n.customimagePresetDeleteConfirmContent.replace('${name}', () => name), i18n.customimageDelete, i18n.cancel)) return;
+    if (!await confirmPresetAction(i18n.presetDeleteConfirmTitle, i18n.presetDeleteConfirmContent.replace('${name}', () => name), i18n.presetDelete, i18n.cancel)) return;
     const next = { ...presets };
     delete next[name];
     if (await persist(next, name === selected ? '' : selected, name !== selected) === 'saved') {
-      showNamedMessage(i18n.customimagePresetDeleted, name);
+      showNamedMessage(i18n.presetDeleted, name);
     }
   }
   async function renamePreset(oldName: string, name: string): Promise<boolean> {
     if (!isCurrent() || saving || !dialog.element.isConnected || !Object.prototype.hasOwnProperty.call(presets, oldName)) return false;
     name = name.trim();
     if (!name) {
-      showMessage(i18n.customimagePresetNameEmpty);
+      showMessage(i18n.presetNameEmpty);
       return false;
     }
     if (name === oldName) return true;
     const overwrite = Object.prototype.hasOwnProperty.call(presets, name);
     if (overwrite
-      && !await confirmPresetAction(i18n.customimagePresetOverwriteTitle, i18n.customimagePresetOverwriteContent.replace('${name}', () => name), i18n.confirm, i18n.cancel)) return false;
+      && !await confirmPresetAction(i18n.presetOverwriteTitle, i18n.presetOverwriteContent.replace('${name}', () => name), i18n.confirm, i18n.cancel)) return false;
     const next = Object.fromEntries(Object.entries(presets).filter(([key]) => key !== name).map(([key, value]) => [key === oldName ? name : key, value]));
     const result = await persist(next, selected === oldName ? name : selected, selected !== name || hasUnsavedChanges());
     if (result && overwrite) presetMenu?.close();
@@ -766,9 +805,9 @@ export async function showCustomImageSettings(): Promise<void> {
     return new Promise(resolve => {
       const nameDialog = new Dialog({
         scope: 'texture',
-        title: i18n.customimageNewPresetTitle,
+        title: i18n.presetNew,
         content: `<div class="b3-dialog__content"><label class="fn__flex b3-label config-item">
-          <div class="fn__flex-1 config-item__main"><div class="config-name">${i18n.customimagePresetName}</div><div class="b3-label__text">${i18n.customimagePresetNameTip}</div></div>
+          <div class="fn__flex-1 config-item__main"><div class="config-name">${i18n.presetName}</div><div class="b3-label__text">${i18n.presetNameTip}</div></div>
           <span class="fn__space"></span><input class="b3-text-field fn__flex-center fn__size200" id="neo-customimage-preset-name" spellcheck="false">
         </label></div><div class="b3-dialog__action">
           <button class="b3-button b3-button--cancel" id="neo-customimage-name-cancel">${i18n.cancel}</button><span class="fn__space"></span>
@@ -790,15 +829,15 @@ export async function showCustomImageSettings(): Promise<void> {
       const submit = async (): Promise<void> => {
         if (submitting || !isCurrent() || !nameDialog.element.isConnected || !dialog.element.isConnected) return;
         const name = nameInput.value.trim();
-        if (!name) { showMessage(i18n.customimagePresetNameEmpty); return; }
+        if (!name) { showMessage(i18n.presetNameEmpty); return; }
         submitting = true;
         controls.forEach(control => { control.disabled = true; });
         try {
           if (Object.prototype.hasOwnProperty.call(presets, name)
-            && !await confirmPresetAction(i18n.customimagePresetOverwriteTitle, i18n.customimagePresetOverwriteContent.replace('${name}', () => name), i18n.confirm, i18n.cancel)) return;
+            && !await confirmPresetAction(i18n.presetOverwriteTitle, i18n.presetOverwriteContent.replace('${name}', () => name), i18n.confirm, i18n.cancel)) return;
           const result = await persist({ ...presets, [name]: {} }, name);
           if (result) {
-            if (result === 'saved') showNamedMessage(i18n.customimagePresetSaved, name);
+            if (result === 'saved') showNamedMessage(i18n.presetSaved, name);
             resolve(true);
             destroyNameDialog();
           }
@@ -815,7 +854,7 @@ export async function showCustomImageSettings(): Promise<void> {
   dialog.element.querySelector('#neo-customimage-new-preset')?.addEventListener('click', async () => {
     if (!isCurrent() || saving) return;
     if (hasUnsavedChanges()
-      && !await confirmPresetAction(i18n.customimageUnsavedTitle, i18n.customimageNewPresetUnsavedContent, i18n.customimageNewPresetUnsavedConfirm, i18n.customimageUnsavedBack)) return;
+      && !await confirmPresetAction(i18n.presetUnsavedTitle, i18n.presetNewUnsavedContent, i18n.presetNewUnsavedConfirm, i18n.back)) return;
     if (!isCurrent() || !dialog.element.isConnected) return;
     void showNewPreset();
   });

@@ -13,7 +13,7 @@ import { initCardSearchList, destroyCardSearchList } from '../appearance/cardsea
 import { initElement, destroyElement } from '../appearance/element';
 import { initSmoothCaret, destroySmoothCaret } from '../extension/smoothcaret';
 import { initCompactMode, destroyCompactMode } from '../interface/compactmode';
-import { initFrostedGlass, destroyFrostedGlass } from '../interface/frostedglass';
+import { initGlass, destroyGlass } from '../interface/glass';
 import { initFluidCursor, destroyFluidCursor } from '../extension/fluidcursor';
 import { initVerticalTabs, destroyVerticalTabs } from '../interface/verticaltabs';
 import { initSuperFusion, destroySuperFusion } from '../interface/superfusion';
@@ -25,7 +25,7 @@ import { initSnackbar, destroySnackbar } from '../motion/snackbar';
 import { initModeTransition, destroyModeTransition } from '../modules/modetransition';
 import { initSidebarBlur, destroySidebarBlur } from '../modules/sidebarblur';
 import { ensureCss, removeCss } from '../modules/cssloader';
-import { baseCss } from '../modules/csschunks';
+import { baseCss, motionCss } from '../modules/csschunks';
 import { initMenuSettings, destroyMenuSettings } from '../modules/menusettings';
 import { beginNeoLifecycle, endNeoLifecycle } from './lifecycle';
 import { closeNeoDialogs } from '../modules/dialog';
@@ -34,10 +34,12 @@ interface RuntimeModule {
   destroy: () => void;
 }
 let runtimeActive = false;
-function initBaseCss(): void {
+function initRuntimeCss(): void {
   ensureCss('base', baseCss);
+  ensureCss('motion', motionCss);
 }
-function destroyBaseCss(): void {
+function destroyRuntimeCss(): void {
+  removeCss('motion');
   removeCss('base');
 }
 function initNeoRootClass(): void {
@@ -55,7 +57,7 @@ export function syncNeoRootMode(): void {
   );
 }
 const runtimeModules: readonly RuntimeModule[] = [
-  { init: initBaseCss, destroy: destroyBaseCss },
+  { init: initRuntimeCss, destroy: destroyRuntimeCss },
   { init: initNeoRootClass, destroy: destroyNeoRootClass },
   { init: initScrollbarStyle, destroy: destroyScrollbarStyle },
   { init: initNeoIcons, destroy: destroyNeoIcons },
@@ -72,7 +74,7 @@ const runtimeModules: readonly RuntimeModule[] = [
   { init: initElement, destroy: destroyElement },
   { init: initSmoothCaret, destroy: destroySmoothCaret },
   { init: initCompactMode, destroy: destroyCompactMode },
-  { init: initFrostedGlass, destroy: destroyFrostedGlass },
+  { init: initGlass, destroy: destroyGlass },
   { init: initFluidCursor, destroy: destroyFluidCursor },
   { init: initVerticalTabs, destroy: destroyVerticalTabs },
   { init: initSuperFusion, destroy: destroySuperFusion },

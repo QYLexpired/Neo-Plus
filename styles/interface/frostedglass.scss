@@ -1,4 +1,0 @@
-@use "manager";
-.neo-frostedglass {
-    @include manager.interface-common('[data-id="neo-frostedglass-button"]', '[data-id="neo-interface-button"]');
-}

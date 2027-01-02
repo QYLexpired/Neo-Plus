@@ -1,6 +1,6 @@
-@use "manager";
+@use "../utils/menu";
 .neo-texture-grid {
-    @include manager.texture-common("[data-id="neo-texture-grid-button"]", "[data-id="neo-texture-button"]");
+    @include menu.menu-active("[data-id="neo-texture-grid-button"]", "[data-id="neo-texture-button"]");
     #neo-texture-layer {
         --_texture-grid-effective-line-width: min(var(--_texture-grid-line-width, 1px), calc(var(--_texture-grid-size, 32px) - 0.5px));
         background-repeat: repeat;

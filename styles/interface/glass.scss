@@ -1,0 +1,7 @@
+@use "../utils/menu";
+.neo-glass {
+    @include menu.menu-active('[data-id="neo-glass-button"]', '[data-id="neo-interface-button"]');
+}
+.neo-glass-material-liquid .b3-slider {
+    --_glass-slider-filter: #{liquid-glass-filter("neo-liquidglass-slider")};
+}

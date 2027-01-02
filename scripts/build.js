@@ -1,4 +1,4 @@
-import { compile } from 'sass';
+import { compile, SassString } from 'sass';
 import { build } from 'esbuild';
 import { writeFileSync, unlinkSync, readdirSync } from 'fs';
 import { dirname, resolve } from 'path';
@@ -13,20 +13,31 @@ function optimizeCss(css) {
 }
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = resolve(__dirname, '..');
-const codegenEntry = resolve(__dirname, 'liquidglass.ts');
 const codegenOut = resolve(__dirname, '.gen-liquidglass.mjs');
 await build({
-  entryPoints: [codegenEntry],
+  entryPoints: [resolve(__dirname, 'liquidglass.ts')],
   outfile: codegenOut,
   bundle: true,
   format: 'esm',
   platform: 'node',
   target: 'node18',
 });
-await import(pathToFileURL(codegenOut).href);
-unlinkSync(codegenOut);
+let glass;
+try {
+  glass = await import(pathToFileURL(codegenOut).href);
+} finally {
+  unlinkSync(codegenOut);
+}
 const stylesDir = resolve(root, 'styles');
 await generatePaletteMaps(root, stylesDir);
+function compileCss(entry) {
+  return compile(resolve(stylesDir, entry), {
+    style: 'compressed',
+    functions: {
+      'liquid-glass-filter($id)': ([id]) => new SassString(glass.liquidGlassFilterUrl(id.assertString().text), { quotes: false }),
+    },
+  }).css;
+}
 function scanFeatureEntries(dir, prefix) {
   const files = readdirSync(resolve(stylesDir, dir)).sort().filter((f) => {
     if (!f.endsWith('.scss')) return false;
@@ -44,33 +55,33 @@ const featureEntries = [
   ...scanFeatureEntries('appearance', 'appearance'),
   ...scanFeatureEntries('extension', 'extension'),
   ...scanFeatureEntries('interface', 'interface'),
-  ...scanFeatureEntries('motion', 'motion'),
   ...scanFeatureEntries('texture', 'texture'),
 ];
 const featureCss = {};
-for (const [key, rel] of featureEntries) {
-  const scssPath = resolve(stylesDir, rel);
-  const result = compile(scssPath, { style: 'compressed' });
-  featureCss[key] = result.css;
+for (const [key, entry] of featureEntries) {
+  featureCss[key] = compileCss(entry);
 }
 const baseCss = [
-  compile(resolve(stylesDir, 'modules/_index.scss'), { style: 'compressed' }).css,
-  compile(resolve(stylesDir, 'palette/_index.scss'), { style: 'compressed' }).css,
+  compileCss('modules/_index.scss'),
+  compileCss('palette/_index.scss'),
 ].join('');
-function chunkSource(baseCss, featureCss) {
+const motionCss = compileCss('motion/_index.scss');
+function chunkSource(baseCss, motionCss, featureCss) {
   return `export const baseCss: string = ${JSON.stringify(baseCss)};
+export const motionCss: string = ${JSON.stringify(motionCss)};
 export const featureCss: Record<string, string> = ${JSON.stringify(featureCss)};
 `;
 }
 const chunksPath = resolve(root, 'src/modules/csschunks.ts');
-writeFileSync(chunksPath, chunkSource(baseCss, featureCss));
+writeFileSync(chunksPath, chunkSource(baseCss, motionCss, featureCss));
 writeFileSync(resolve(root, 'index.css'), '');
-console.log(`Build complete: ${Object.keys(featureCss).length} css chunks + base`);
+console.log(`Build complete: ${Object.keys(featureCss).length} css chunks + base + motion`);
 const tsEntry = resolve(root, 'src/index.ts');
 const jsOut = resolve(root, 'index.js');
 await build({
   entryPoints: [tsEntry],
   outfile: jsOut,
+  loader: { '.svg': 'dataurl' },
   plugins: [{
     name: 'optimize-css',
     setup(build) {
@@ -79,7 +90,7 @@ await build({
         const features = Object.fromEntries(
           Object.entries(featureCss).map(([key, css]) => [key, optimizeCss(css)]),
         );
-        return { contents: chunkSource(optimizeCss(baseCss), features), loader: 'ts' };
+        return { contents: chunkSource(optimizeCss(baseCss), optimizeCss(motionCss), features), loader: 'ts' };
       });
     },
   }],

@@ -24,7 +24,7 @@ export function createSettingsMenuLabel(
   settingsActions.set(action, handler);
   return `<span class="fn__flex fn__pointer">
     <span>${label}</span>
-    <span class="fn__space fn__flex-1 neo-menu-item-second-icon-space"></span>
+    <span class="fn__space fn__flex-1" style="width:16px"></span>
     <svg class="b3-menu__icon neo-menu-item-second-icon ariaLabel" aria-label="${settingsLabel}" data-neo-settings-action="${action}"><use xlink:href="#iconSettings"></use></svg>
   </span>`;
 }

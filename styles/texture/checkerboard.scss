@@ -1,6 +1,6 @@
-@use "manager";
+@use "../utils/menu";
 .neo-texture-checkerboard {
-    @include manager.texture-common("[data-id="neo-texture-checkerboard-button"]", "[data-id="neo-texture-button"]");
+    @include menu.menu-active("[data-id="neo-texture-checkerboard-button"]", "[data-id="neo-texture-button"]");
     #neo-texture-layer {
         --_texture-checkerboard-mask:
             repeating-linear-gradient(

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" role="img" aria-labelledby="title">
+  <title id="title">字体设计 · bauhaus</title>
+  <defs>
+    <g id="a"><circle r="43"/><path d="M43 0V56"/></g>
+    <path id="u" d="M-43-56V0a43 43 0 0 0 86 0V-56"/>
+  </defs>
+  <rect width="600" height="400" fill="#f6edda"/>
+  <path fill="#fbbb18" d="M424 0H600V400H424Z"/>
+  <path d="M32 72H404M32 184H404M32 244H568M32 356H568" stroke="#171b1e" stroke-width="1.5" opacity=".38"/>
+  <g transform="translate(512 128)" stroke="#171b1e" fill="none" stroke-width="1.6">
+    <circle r="56"/><circle r="30"/><path stroke-width="4" d="M-43 0A43 43 0 0 1 0-43"/>
+    <path d="M-68 0H68M0-68V68M-48 48L0 0"/>
+    <path fill="#194da3" stroke="none" d="M0 0V-56A56 56 0 0 1 56 0Z"/>
+    <circle r="4" fill="#171b1e"/>
+  </g>
+  <path fill="none" stroke="#171b1e" stroke-width="2" d="M506 98H518M542 122V134M482 122V134M506 158H518"/>
+  <g fill="none" stroke="#171b1e" stroke-width="26" aria-label="bauhaus">
+    <g stroke="#e94225">
+      <circle cx="88" cy="128" r="43"/>
+      <path d="M45 28V128"/>
+    </g>
+    <use href="#a" x="218" y="128"/>
+    <use href="#u" x="348" y="128"/>
+    <path d="M45 200V356M45 300a43 43 0 0 1 86 0V356"/>
+    <use href="#a" x="218" y="300"/>
+    <use href="#u" x="348" y="300"/>
+    <path d="M551 278.5Q549 257 526 257H499C466 257 465 300 498 300H526C559 300 558 343 525 343H498Q475 343 473 321.5"/>
+  </g>
+</svg>

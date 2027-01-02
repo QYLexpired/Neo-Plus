@@ -146,7 +146,6 @@ function startSmoothCaret(): void {
   let auroraOffset = 0, auroraX = 0, auroraY = 0, auroraDirection = 1;
   let auroraHue = 0;
   function updateAurora(sel: Selection, x: number, y: number, lineHeight: number): void {
-    // Ignore scroll, geometry retries and selection changes at the same position.
     const sameNode = auroraNode === sel.focusNode;
     const moved = auroraNode && (!sameNode || auroraOffset !== sel.focusOffset)
       && (Math.abs(x - auroraX) > 0.1 || Math.abs(y - auroraY) > 0.1);
@@ -160,7 +159,6 @@ function startSmoothCaret(): void {
     const step = wideShift ? 65 + Math.random() * 65 : 18 + Math.random() * 24;
     if (jump) auroraDirection = Math.random() < 0.5 ? -1 : 1;
     else if (Math.random() < 0.25) auroraDirection *= -1;
-    // Even the largest step fits after reversing at the edge of the hue range.
     if (Math.abs(auroraHue + step * auroraDirection) > 145) auroraDirection *= -1;
     auroraHue += step * auroraDirection;
     caretElement.style.setProperty('--_smoothcaret-aurora-target', String(auroraHue));
@@ -188,7 +186,6 @@ function startSmoothCaret(): void {
       if (!auroraGradient) {
         auroraGradient = document.createElementNS('http://www.w3.org/2000/svg', 'linearGradient');
         auroraGradient.id = 'neo-smoothcaret-aurora-gradient';
-        // The gradient uses object bounding box units, independent of the SVG viewport.
         for (const axis of [auroraGradient.x1, auroraGradient.y1, auroraGradient.x2, auroraGradient.y2]) {
           axis.baseVal.newValueSpecifiedUnits(SVGLength.SVG_LENGTHTYPE_NUMBER, 0);
         }
@@ -209,7 +206,7 @@ function startSmoothCaret(): void {
     }
     if (materialElement) return;
     materialElement = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    materialElement.classList.add('neo-smoothcaret-material');
+    materialElement.style.cssText = 'position:absolute;pointer-events:none';
     materialElement.setAttribute('width', '0');
     materialElement.setAttribute('height', '0');
     materialElement.setAttribute('aria-hidden', 'true');
@@ -489,14 +486,14 @@ function buildEaseCurveEditorHTML(i18n: Record<string, string>): string {
       </svg>
     </button>`;
   }).join('');
-  return `<div class="neo-smoothcaret-curve-editor" style="display:grid;grid-template-columns:max-content minmax(0,max-content);width:fit-content;max-width:100%;margin-inline:auto;gap:10px;">
-    <div class="neo-smoothcaret-curve-presets" role="group" aria-label="${i18n.smoothCaretEasePresets}" style="display:grid;align-content:space-evenly;gap:4px;">${presets}</div>
-    <div class="neo-smoothcaret-curve-main">
+  return `<div style="display:grid;grid-template-columns:max-content minmax(0,max-content);width:fit-content;max-width:100%;margin-inline:auto;gap:10px;">
+    <div role="group" aria-label="${i18n.smoothCaretEasePresets}" style="display:grid;align-content:space-evenly;gap:4px;">${presets}</div>
+    <div>
       <svg class="neo-smoothcaret-curve-plot" width="${curvePlotWidth}" height="${curvePlotHeight}" viewBox="0 0 ${curvePlotWidth} ${curvePlotHeight}" aria-hidden="true"
         style="display:block;width:auto;height:auto;max-width:100%;max-height:calc(90vh - 208px);background-color:var(--b3-list-hover);touch-action:none;user-select:none;">
-        <rect class="neo-smoothcaret-curve-grid" fill="none" stroke-opacity="0.35" style="stroke:var(--b3-theme-on-surface);" />
+        <rect fill="none" stroke-opacity="0.35" style="stroke:var(--b3-theme-on-surface);" />
         <line class="neo-smoothcaret-curve-baseline" stroke-opacity="0.35" style="stroke:var(--b3-theme-on-surface);" />
-        <path class="neo-smoothcaret-curve-path" style="fill:none;stroke:var(--b3-theme-accent);stroke-width:2px;" />
+        <path style="fill:none;stroke:var(--b3-theme-accent);stroke-width:2px;" />
         <g stroke-opacity="0.65" stroke-dasharray="4 3" style="stroke:var(--b3-theme-accent);">
           <line class="neo-smoothcaret-curve-guide" />
           <line class="neo-smoothcaret-curve-guide" />
@@ -716,9 +713,9 @@ function buildEasePreviewHTML(i18n: Record<string, string>): string {
   const previewStart = 'Ne'.length;
   const previewEnd = previewText.length - 'es.'.length;
   return `<div class="config-name">${i18n.smoothCaretEasePreview}</div>
-    <div class="neo-smoothcaret-ease-preview" aria-hidden="true" style="display:grid;grid-template-columns:minmax(0,1fr);place-items:center;container-type:inline-size;min-height:38px;box-sizing:border-box;margin-top:8px;padding:8px clamp(24px,15%,72px);overflow:hidden;border-radius:6px;background-color:var(--b3-list-hover);">
+    <div aria-hidden="true" style="display:grid;grid-template-columns:minmax(0,1fr);place-items:center;container-type:inline-size;min-height:38px;box-sizing:border-box;margin-top:8px;padding:8px clamp(24px,15%,72px);overflow:hidden;border-radius:6px;background-color:var(--b3-list-hover);">
       <span dir="ltr" style="position:relative;display:block;width:max-content;max-width:100%;white-space:normal;overflow-wrap:anywhere;font-size:1em;line-height:22px;color:var(--b3-theme-on-surface);">${previewText.slice(0, previewStart)}<span class="neo-smoothcaret-ease-content">${previewText.slice(previewStart, previewEnd)}</span>${previewText.slice(previewEnd)}<span class="neo-smoothcaret-ease-track" style="position:absolute;left:0;top:0;pointer-events:none;">
-        <span class="neo-smoothcaret-ease-cursor" style="position:absolute;left:-1px;top:0;translate:0 -50%;width:2px;height:1em;border-radius:1px;background-color:var(--b3-theme-accent);"></span>
+        <span style="position:absolute;left:-1px;top:0;translate:0 -50%;width:2px;height:1em;border-radius:1px;background-color:var(--b3-theme-accent);"></span>
       </span></span>
     </div>`;
 }

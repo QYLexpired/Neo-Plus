@@ -1,7 +1,4 @@
 import { createNeoLifecycleGuard } from '../main/lifecycle';
-import { featureCss } from '../modules/csschunks';
-import { ensureCss, removeCss } from '../modules/cssloader';
-const styleKey = 'motion';
 const exitClass = 'neo-snackbar-exit-active';
 const radialClass = 'neo-snackbar-exit-radial';
 const hidden = 'b3-snackbar--hide';
@@ -9,6 +6,8 @@ const shown = 'b3-snackbars--show';
 const padding = 10;
 const maxMotions = 4;
 const dissolveDuration = 180;
+const radialDuration = 210;
+const canvasInset = 88;
 const snapshotTimeout = 80;
 const properties = [
   'display', 'box-sizing', 'width', 'height', 'padding', 'margin', 'border', 'border-radius',
@@ -25,7 +24,8 @@ type Grain = {
   life: number;
   dx: number;
   dy: number;
-  curl: number;
+  flowX: number;
+  flowY: number;
   size: number;
   pushX: number;
   pushY: number;
@@ -39,6 +39,9 @@ type Layer = {
 type Burst = Layer & {
   grains: Grain[];
   radius: number;
+  radial: boolean;
+  radialExponent: number;
+  windRate: number;
 };
 type Motion = {
   timeout?: number;
@@ -113,18 +116,17 @@ function createLayer(image: HTMLImageElement, rect: DOMRect, scale: number, zInd
   const canvas = document.createElement('canvas');
   const width = source.width / scale;
   const height = source.height / scale;
-  canvas.width = (width + 160) * scale;
-  canvas.height = (height + 168) * scale;
-  canvas.className = 'neo-snackbar-canvas';
+  canvas.width = (width + canvasInset * 2) * scale;
+  canvas.height = (height + canvasInset * 2) * scale;
   canvas.setAttribute('aria-hidden', 'true');
   Object.assign(canvas.style, {
-    zIndex,
-    left: rect.left - padding - 48 + 'px', top: rect.top - padding - 88 + 'px',
+    position: 'fixed', pointerEvents: 'none', zIndex,
+    left: rect.left - padding - canvasInset + 'px', top: rect.top - padding - canvasInset + 'px',
     width: canvas.width / scale + 'px', height: canvas.height / scale + 'px',
   });
   const context = canvas.getContext('2d');
   if (!context) return null;
-  context.setTransform(scale, 0, 0, scale, 48 * scale, 88 * scale);
+  context.setTransform(scale, 0, 0, scale, canvasInset * scale, canvasInset * scale);
   return { context, source, scale, start };
 }
 function createBurst(layer: Layer, origin?: Origin): Burst {
@@ -132,6 +134,13 @@ function createBurst(layer: Layer, origin?: Origin): Burst {
   const height = layer.source.height / layer.scale;
   const radius = origin ? Math.hypot(Math.max(origin.x, width - origin.x), Math.max(origin.y, height - origin.y)) : width;
   const grains: Grain[] = [];
+  const radialExponent = 1.4 + Math.random() * 0.5;
+  const windPhase = Math.random() * Math.PI * 2;
+  const windRate = (Math.random() < 0.5 ? -1 : 1) * (0.005 + Math.random() * 0.004);
+  const windStrength = 7 + Math.random() * 6;
+  const gustAngle = Math.random() * Math.PI * 2;
+  const gustX = Math.cos(gustAngle) * (origin ? 13 : 7);
+  const gustY = Math.sin(gustAngle) * 14;
   const density = Math.min(0.45, 3400 / (width * height));
   for (let y = padding; y < height - padding; y++) {
     for (let x = padding; x < width - padding; x++) {
@@ -140,42 +149,53 @@ function createBurst(layer: Layer, origin?: Origin): Burst {
       const ry = y - (origin?.y ?? 0);
       const distance = origin ? Math.hypot(rx, ry) : x;
       const progress = Math.min(1, distance / radius);
-      const delay = Math.max(0, progress * dissolveDuration - Math.random() * 12);
+      const arrival = origin ? radialDuration * progress ** (1 / radialExponent) : progress * dissolveDuration;
+      const delay = Math.max(0, arrival - Math.random() * 12);
       const speed = Math.random() ** 1.4;
-      const push = origin ? (1 + speed * 42) * (1 - progress * 0.7) / Math.max(1, distance) : 0;
+      const impulse = origin ? (14 + speed * 33) * (1 - 0.6 * progress) / Math.max(1, distance) : 0;
+      const phase = windPhase + x / 30 + y / 21 + (Math.random() - 0.5) * 0.55;
       grains.push({
-        x, y, delay, pushX: rx * push, pushY: ry * push,
+        x, y, delay, pushX: rx * impulse, pushY: ry * impulse,
         size: 0.68 + Math.random() ** 2 * 0.92,
-        life: 320 + Math.random() * 270,
-        dx: 8 + speed * 71, dy: Math.random() * 76 - 34,
-        curl: Math.random() * 20 - 10,
+        life: 280 + Math.random() * 240,
+        dx: gustX + (origin ? Math.random() * 24 - 6 : 8 + speed * 71),
+        dy: gustY + (origin ? Math.random() * 42 - 18 : Math.random() * 76 - 34),
+        flowX: windStrength * Math.cos(phase),
+        flowY: windStrength * Math.sin(phase),
       });
     }
   }
-  return { ...layer, grains, radius };
+  return { ...layer, grains, radius, radial: !!origin, radialExponent, windRate };
 }
 function drawExit(item: HTMLElement, burst: Burst, now: number): boolean {
-  const { context, source, grains, radius, start, scale } = burst;
+  const { context, source, grains, radius, radial, radialExponent, windRate, start, scale } = burst;
   const elapsed = Math.max(0, now - start);
-  context.clearRect(-48, -88, context.canvas.width / scale, context.canvas.height / scale);
+  context.clearRect(-canvasInset, -canvasInset, context.canvas.width / scale, context.canvas.height / scale);
   if (item.isConnected) {
-    const progress = Math.min(1, elapsed / dissolveDuration);
-    item.style.setProperty('--_snackbar-edge', (radius + 12) * progress - 6 + 'px');
+    const edge = radial
+      ? radius * Math.min(1, elapsed / radialDuration) ** radialExponent
+      : (radius + 12) * Math.min(1, elapsed / dissolveDuration) - 6;
+    item.style.setProperty('--_snackbar-edge', edge + 'px');
   }
+  const windAngle = elapsed * windRate;
+  const windX = Math.cos(windAngle);
+  const windY = Math.sin(windAngle);
   let alive = false;
   for (const grain of grains) {
     const t = (elapsed - grain.delay) / grain.life;
     if (t >= 1) continue;
     alive = true;
     if (t < 0) continue;
-    const drift = t * (0.65 + 0.35 * t);
-    const push = 1 - (1 - t) ** 5;
-    const curl = grain.curl * Math.sin(t * 5) * drift;
+    const drift = t * (1.7 - 0.7 * t);
+    const push = radial ? 1 - (1 - t) ** 4 : 0;
+    const wind = t * t * (3 - 2 * t);
+    const curlX = wind * (grain.flowX * windX - grain.flowY * windY);
+    const curlY = wind * (grain.flowY * windX + grain.flowX * windY);
     const side = grain.size * (1 - 0.7 * t * t);
-    context.globalAlpha = 1 - t * t * t;
+    context.globalAlpha = 1 - t * t * (2 - t);
     context.drawImage(source, grain.x * scale, grain.y * scale, scale, scale,
-      grain.x + grain.pushX * push + grain.dx * drift + curl,
-      grain.y + grain.pushY * push - grain.dy * t + curl, side, side);
+      grain.x + grain.pushX * push + grain.dx * drift + curlX,
+      grain.y + grain.pushY * push - grain.dy * drift + curlY, side, side);
   }
   return alive;
 }
@@ -187,7 +207,7 @@ function clearMotion(item: HTMLElement): void {
   motion.image.removeAttribute('src');
   motion.burst?.context.canvas.remove();
   item.classList.remove(exitClass, radialClass);
-  for (const key of ['x', 'y', 'edge', 'icon-x', 'icon-y']) {
+  for (const key of ['x', 'y', 'edge', 'height']) {
     item.style.removeProperty('--_snackbar-' + key);
   }
   motions.delete(item);
@@ -227,11 +247,7 @@ function startExit(item: HTMLElement, root: HTMLElement): void {
     item.style.setProperty('--_snackbar-y', origin.y + 'px');
     item.classList.add(radialClass);
   }
-  const icon = item.querySelector('.b3-snackbar__error')?.getBoundingClientRect();
-  if (icon) {
-    item.style.setProperty('--_snackbar-icon-x', rect.left - icon.left + 'px');
-    item.style.setProperty('--_snackbar-icon-y', rect.top - icon.top + 'px');
-  }
+  item.style.setProperty('--_snackbar-height', rect.height + 'px');
   const width = Math.ceil(rect.width) + padding * 2;
   const height = Math.ceil(rect.height) + padding * 2;
   const scale = devicePixelRatio > 1 ? 2 : 1;
@@ -271,7 +287,6 @@ export function initSnackbar(): void {
   if (!root) return;
   messageRoot = root;
   root.addEventListener('click', handleClick, true);
-  ensureCss(styleKey, featureCss[styleKey]);
   observer = new MutationObserver(records => {
     const visible = root.classList.contains(shown);
     for (const record of records) {
@@ -301,5 +316,4 @@ export function destroySnackbar(): void {
   observer?.disconnect();
   observer = null;
   for (const item of motions.keys()) clearMotion(item);
-  removeCss(styleKey);
 }

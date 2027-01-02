@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400">
+  <defs>
+    <clipPath id="planet"><circle cx="408" cy="140" r="108"/></clipPath>
+    <path id="star" fill="#ffefcc" d="M0-12L2-2 10 0 2 2 0 12-2 2-10 0-2-2Z"/>
+    <radialGradient id="limb" cx=".29" cy=".24" r=".8">
+      <stop offset="0" stop-color="#b4f6ff" stop-opacity=".32"/>
+      <stop offset="0.25" stop-color="#6cd6ff" stop-opacity=".16"/>
+      <stop offset="0.5" stop-color="#2976ee" stop-opacity="0"/>
+      <stop offset="0.75" stop-color="#061441" stop-opacity=".24"/>
+      <stop offset="1" stop-color="#050f36" stop-opacity=".84"/>
+    </radialGradient>
+    <linearGradient id="frost" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffd6b8"/>
+      <stop offset="0.5" stop-color="#f3adbd"/>
+      <stop offset="1" stop-color="#b57fa9"/>
+    </linearGradient>
+    <linearGradient id="ridge" x2="0" y2="1">
+      <stop offset="0" stop-color="#a385a9"/>
+      <stop offset="1" stop-color="#4a487c"/>
+    </linearGradient>
+  </defs>
+  <path fill="#16264a" d="M0 0H600V400H0Z"/>
+  <path fill="#4a5286" d="M0 199L600 101V400H0Z"/>
+  <path fill="#9f86ae" d="M0 219L600 161V400H0Z"/>
+  <use href="#star" x="128" y="99"/><use href="#star" x="548" y="57"/>
+  <g fill="#ffefcc">
+    <circle cx="49" cy="41" r="2"/><circle cx="242" cy="52" r="3"/>
+    <circle cx="202" cy="132" r="2"/><circle cx="367" cy="22" r="2"/>
+  </g>
+  <g clip-path="url(#planet)">
+    <circle cx="408" cy="140" r="108" fill="#77d1ee"/>
+    <path fill="#3c88de" d="M300 140Q336 60 501 30L526 231 308 257Z"/>
+    <path fill="#2354b2" d="M300 161Q416 60 520 70V260H300Z"/>
+    <path fill="#599de6" d="M309 178Q413 86 519 84Q422 101 309 193Z"/>
+    <path fill="#e3f6eb" d="M348 111L379 88 399 84 415 72 458 62 422 76 438 74Z"/>
+    <path fill="#142f69" d="M397 28Q524 118 341 243L524 251V27Z"/>
+  </g>
+  <circle cx="408" cy="140" r="108" fill="url(#limb)"/>
+  <path fill="none" stroke="#a0dff7" stroke-width="2" d="M303 115A108 108 0 0 1 422 33M514 161A108 108 0 0 1 484 217"/>
+  <path fill="url(#ridge)" d="M0 201L75 172 91 178 157 151 204 167 218 165 285 193 353 211 415 203 482 185 514 189 600 152V247H0Z"/>
+  <path fill="#e7b8c5" d="M91 178L157 151 176 158 149 156 123 171 135 169 106 183ZM409 207L482 185 513 189 472 190 459 199 451 197Z"/>
+  <path fill="#e6b1bb" d="M0 213L112 187 153 199 234 177 271 193 314 191 407 215 489 198 600 180V400H0Z"/>
+  <path fill="#fff0d4" d="M0 238L126 199 182 202 232 180 207 201 259 195 341 215 299 214 374 233 497 210 600 212V400H0Z"/>
+  <path fill="url(#frost)" d="M0 249L412 236 349 245 600 220V400H0Z"/>
+  <path fill="#fff0d4" d="M37 400L294 277 246 279 402 249 341 270 535 251 302 306 367 303 197 400Z"/>
+  <path fill="#905e89" d="M0 246L280 252 163 265 193 259 0 272ZM600 269L481 288 563 281 358 346 600 309ZM119 400L269 312 204 365 288 319 198 400Z"/>
+  <path fill="#b57894" d="M111 268L251 255 235 259 261 259ZM223 269L318 255 289 264ZM375 288L498 264 466 274 490 273ZM287 350L349 321 413 315 356 327Z"/>
+  <path fill="#c38ca7" d="M265 245C251 196 206 209 177 184Q199 190 219 190Q196 180 178 170C219 181 264 164 265 245ZM317 238Q303 209 258 206L277 202 256 196Q314 196 317 238Z"/>
+  <path fill="#846184" d="M264 249C262 193 230 200 184 181Q224 190 247 196Q235 186 205 181C253 182 272 204 266 249ZM316 241Q306 212 287 205Q317 208 318 241Z"/>
+  <path fill="#433f69" d="M261 247L265 225 268 247 300 244 286 248 233 253ZM310 242L317 233 320 242 304 244Z"/>
+  <path fill="#494370" d="M0 142L56 171 101 218 148 224 216 255 0 247ZM600 143L539 172 512 216 437 235 600 228ZM0 400V307L222 279 68 332 136 325ZM600 400H227L442 347 393 372 600 319Z"/>
+  <path fill="#17294b" d="M0 142L39 213 66 225 43 222 109 246 0 246ZM600 143L570 218 536 229 600 227ZM0 400V365L84 337ZM600 400H388L600 351Z"/>
+  <path fill="#ffc9bd" d="M0 142L58 166 109 215 166 226 216 255 140 232 153 242 81 214 86 206ZM600 143L547 183 520 222 437 235 507 211 538 170Z"/>
+  <path fill="#fff1dc" d="M13 307L64 299 93 300 72 303ZM424 343L525 311 501 323 526 318ZM26 184L56 218 40 210ZM562 192L577 176 552 216 532 223Z"/>
+  <path fill="#242f54" d="M160 355L173 348 194 351 210 357ZM351 376L367 366 381 364 395 375ZM472 312L478 307 493 310Z"/>
+  <path fill="#ffc0b8" d="M160 355L173 348 182 350 173 353ZM351 376L367 366 381 364 367 371Z"/>
+  <path fill="#ffebcd" d="M283 319L439 283 382 302 398 302ZM26 356L187 321 142 337ZM391 355L568 312 513 332Z"/>
+  <path fill="#ac6387" d="M174 382L274 336 242 357 286 344ZM463 294L583 280 542 290Z"/>
+</svg>

@@ -231,8 +231,6 @@ function glassFilterState(filter: SVGFilterElement, sign: number, group: number)
   });
   return { url: `url("#${filter.id}")`, offsets };
 }
-// Group 0 shares RGB. Group 1 keeps R separate, group 2 keeps B separate.
-// Group 3 always uses the original three-channel filter.
 function createSharedGlassFilter(svg: SVGSVGElement, sign: number, group: number) {
   const filter = document.createElementNS('http://www.w3.org/2000/svg', 'filter');
   filter.id = 'neo-trail-glass-' + (sign > 0 ? 'left-' : 'right-') + group;
@@ -275,7 +273,6 @@ function createGlassLens(host: HTMLCanvasElement) {
     filters[3] = glassFilterState(filter, sign, 3);
     return { sign, layer, filters, active: 3 };
   });
-  // Keep per-frame style changes out of document-wide mutation observers.
   const root = document.createElement('div');
   root.style.display = 'contents';
   root.setAttribute('aria-hidden', 'true');
@@ -289,21 +286,16 @@ function releaseGlassTrail(): void {
   glassLens?.root.remove();
   glassLens = null;
 }
-// Leave space around the clip to avoid resizing both backdrop layers on every frame.
-// Shrink with hysteresis so a short trail cannot retain a large backing area.
 function glassExtent(size: number, current: number): number {
   return size > current || size + 160 < current ? Math.ceil((size + 32) / 96) * 96 : current;
 }
 function glassPoint(x: number, y: number): string {
   return Math.round(x * 100) / 100 + ' ' + Math.round(y * 100) / 100 + ' ';
 }
-// Chromium rasterizes feOffset at device-pixel positions. Keep fractional
-// offsets on other engines and near half-pixel ties, where rounding can differ.
 const glassShift = new Float64Array(6);
 const glassChromium = typeof navigator !== 'undefined' && navigator.userAgent.includes('Chrome/');
 function glassChannelGroup(dx: number, dy: number): number {
   const ratio = window.devicePixelRatio;
-  // Fractional raster scales can sample differently when the layer translates.
   if (!glassChromium || (ratio !== 1 && ratio !== 2) || (window.visualViewport?.scale ?? 1) !== 1) return 3;
   for (let i = 0; i < glassFactors.length; i++) {
     const k = glassFactors[i];
@@ -316,24 +308,20 @@ function glassChannelGroup(dx: number, dy: number): number {
   }
   const rg = glassShift[0] === glassShift[2] && glassShift[1] === glassShift[3];
   const gb = glassShift[2] === glassShift[4] && glassShift[3] === glassShift[5];
-  // Bit 0 separates R from G; bit 1 separates G from B.
   return (rg ? 0 : 1) + (gb ? 0 : 2);
 }
 function updateGlassLens(scale: number, minX: number, minY: number, maxX: number, maxY: number): void {
   const x = Math.floor(minX) - 10, y = Math.floor(minY) - 10;
   const width = Math.ceil(maxX) + 10 - x, height = Math.ceil(maxY) + 10 - y;
-  // Bound the filter cost on long diagonal jumps. Canvas highlights stay continuous.
   if (canvas && scale > 0.2 && width * height < 180000 &&
       (glassSupported ??= CSS.supports('backdrop-filter', 'url("#neo-trail-glass-left")'))) {
     const lens = glassLens ??= createGlassLens(canvas);
     let w = glassExtent(width, lens.width), h = glassExtent(height, lens.height);
-    // Do not let the spare capacity push a fast sweep over the filter budget.
     if (w * h > 180000) {
       w = width;
       h = height;
     }
     const translation = `${x}px ${y}px`;
-    // Average the cross sections for the two opposing RGB offsets.
     let dx = 0, dy = 0, center = '';
     for (let i = trailSamples - 1; i >= 0; i--) {
       const a = trailLeft[i], b = trailRight[i];
@@ -363,7 +351,6 @@ function updateGlassLens(scale: number, minX: number, minY: number, maxX: number
       if (h !== lens.height) style.height = h + 'px';
       style.clipPath = `path("${d}${center}Z")`;
       for (const offset of filter.offsets) {
-        // Keep both original signed offsets for the full three-channel path.
         const mx = group === 3 ? Math.round(dx * offset.k * 100) : sign * glassShift[offset.channel * 2];
         const my = group === 3 ? Math.round(dy * offset.k * 100) : sign * glassShift[offset.channel * 2 + 1];
         if (mx !== offset.lastX) {
@@ -403,7 +390,6 @@ function drawGlassTrail(c: CanvasRenderingContext2D, scale: number, minX: number
   c.globalAlpha = dark ? 0.42 : 0.88;
   c.strokeStyle = dark ? `oklch(from ${cachedDisplayColor} 0.81 calc(c * 0.44) h)` : 'white';
   c.stroke();
-  // Project a fixed light direction onto each cross section of the ribbon.
   c.beginPath();
   for (let i = 0; i < trailLeft.length; i++) {
     const a = trailLeft[i], b = trailRight[i];
@@ -787,7 +773,7 @@ function createWaterRefraction(x: number, y: number, scale: number, isCurrent: (
   const namespace = 'http://www.w3.org/2000/svg';
   if (!waveFilterDefinitions) {
     waveFilters = document.createElementNS(namespace, 'svg');
-    waveFilters.classList.add('neo-fluidcursor-filters');
+    waveFilters.style.cssText = 'position:fixed;pointer-events:none';
     waveFilters.dataset.name = 'neo-fluidcursor';
     waveFilters.setAttribute('width', '0');
     waveFilters.setAttribute('height', '0');
@@ -1143,7 +1129,6 @@ function startFluidCursor(): void {
     const now = performance.now();
     return Number.isFinite(e.timeStamp) && e.timeStamp >= 0 && e.timeStamp <= now ? e.timeStamp : now;
   }
-  // Extend one deadline during motion instead of allocating a timer per mouse event.
   let hideTime = 0;
   function checkHideCursor(): void {
     if (!isActive()) return;

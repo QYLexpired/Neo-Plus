@@ -217,7 +217,7 @@ function buildSettingsHTML(i18n: Record<string, string>): string {
         <div class="config-items">
           <label class="fn__flex b3-label config-item">
             <div class="fn__flex-1 config-item__main">
-              <div class="config-name">${i18n.randomHighContrast}</div>
+              <div class="config-name">${i18n.highContrast}</div>
               <div class="b3-label__text">${i18n.randomHighContrastTip}</div>
             </div>
             <span class="fn__space"></span>
@@ -229,7 +229,7 @@ function buildSettingsHTML(i18n: Record<string, string>): string {
           </label>
           <label class="fn__flex b3-label config-item">
             <div class="fn__flex-1 config-item__main">
-              <div class="config-name">${i18n.randomInvert}</div>
+              <div class="config-name">${i18n.invertColor}</div>
               <div class="b3-label__text">${i18n.randomInvertTip}</div>
             </div>
             <span class="fn__space"></span>
@@ -262,34 +262,34 @@ function showCurrentStateDialog(): void {
   } else {
     if (lastState.type === 'preset' && lastState.sourceKey) {
       const nameKey = `colorScheme${lastState.sourceKey.charAt(0).toUpperCase()}${lastState.sourceKey.slice(1)}`;
-      lines.push(`${i18n.colorScheme}：${i18n[nameKey]}`);
+      lines.push(`${i18n.colorScheme}${i18n.labelSeparator}${i18n[nameKey]}`);
     } else if ((lastState.type === 'free' || lastState.type === 'library') && lastState.sourceKey) {
       const label = lastState.type === 'library' ? i18n.library : i18n.freePalette;
-      lines.push(`${label}：${lastState.sourceName!.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}`);
+      lines.push(`${label}${i18n.labelSeparator}${lastState.sourceName!.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}`);
     } else if (lastState.type === 'basecustom') {
-      lines.push(`${i18n.basecustom}：${swatch(lastState.color ?? '')} ${lastState.color}`);
+      lines.push(`${i18n.basecustom}${i18n.labelSeparator}${swatch(lastState.color ?? '')} ${lastState.color}`);
       if (lastState.saturation !== undefined) {
-        lines.push(`${i18n.saturation}：${lastState.saturation}`);
+        lines.push(`${i18n.saturation}${i18n.labelSeparator}${lastState.saturation}`);
       }
       if (lastState.brightness !== undefined) {
-        lines.push(`${i18n.brightness}：${lastState.brightness}`);
+        lines.push(`${i18n.brightness}${i18n.labelSeparator}${lastState.brightness}`);
       }
     }
     if (lastState.highContrast) {
-      lines.push(`${i18n.highContrast}：${i18n.on}`);
+      lines.push(`${i18n.highContrast}${i18n.labelSeparator}${i18n.on}`);
     } else if (randomValues['random-highcontrast'] === 'on' && isMobile()) {
-      lines.push(`${i18n.highContrast}：${i18n.randomHighContrastMobileOff}`);
+      lines.push(`${i18n.highContrast}${i18n.labelSeparator}${i18n.randomHighContrastMobileOff}`);
     } else if (mode === 'dark') {
-      lines.push(`${i18n.highContrast}：${i18n.randomHighContrastDarkOff}`);
+      lines.push(`${i18n.highContrast}${i18n.labelSeparator}${i18n.randomHighContrastDarkOff}`);
     } else {
-      lines.push(`${i18n.highContrast}：${i18n.off}`);
+      lines.push(`${i18n.highContrast}${i18n.labelSeparator}${i18n.off}`);
     }
     if (lastState.inverted) {
-      lines.push(`${i18n.invertColor}：${i18n.on}`);
+      lines.push(`${i18n.invertColor}${i18n.labelSeparator}${i18n.on}`);
     } else if (mode === 'light') {
-      lines.push(`${i18n.invertColor}：${i18n.randomInvertLightOff}`);
+      lines.push(`${i18n.invertColor}${i18n.labelSeparator}${i18n.randomInvertLightOff}`);
     } else {
-      lines.push(`${i18n.invertColor}：${i18n.off}`);
+      lines.push(`${i18n.invertColor}${i18n.labelSeparator}${i18n.off}`);
     }
   }
   new Dialog({
@@ -551,11 +551,8 @@ export function refreshRandom(config: Config): boolean {
   applyRandom(config);
   return true;
 }
-function enableRandom(config: Config): void {
+export function initRandom(config: Config): void {
   if (neoFeatureActive) return;
   neoFeatureActive = true;
   applyRandom(config);
-}
-export function initRandom(config: Config): void {
-  enableRandom(config);
 }

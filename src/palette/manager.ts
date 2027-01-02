@@ -2,7 +2,6 @@ import type { MenuItem } from 'siyuan';
 import { getPlugin } from '../main/context';
 import { loadConfig, getConfig, saveConfig, flushConfigSave, type Config } from '../main/data';
 import {
-  type ThemeMode,
   type Preset,
   type PresetGroup,
   getThemeMode,
@@ -18,6 +17,7 @@ import {
 } from './presets';
 import { getLibraryPresets } from './library';
 import { pinnedPresetKeys, presetGroups } from './definitions';
+import { cancelPalettePreview, handlePalettePreviewEnd, queuePalettePreview } from './preview';
 import { initFree, destroyFree, scheduleFreeColorRestore } from './free';
 import { initBaseCustom, destroyBaseCustom } from './basecustom';
 import { initBaseFollowBanner, destroyBaseFollowBanner } from './basefollowbanner';
@@ -30,13 +30,13 @@ import { initRandom, destroyRandom, initRandomSettings, refreshRandom } from './
 import { withViewTransition } from '../modules/viewtransition';
 import { createNeoLifecycleGuard } from '../main/lifecycle';
 import { closeNeoDialogs } from '../modules/dialog';
-export type { ThemeMode, Preset, Config };
 type Plan = 'basecustom' | 'basefollowbanner' | 'basefollowsystem' | 'random' | 'free';
 let paletteActionRevision = 0;
 let paletteInitialization: Promise<void> | null = null;
 let mutationObserver: MutationObserver | null = null;
 let lastThemeMode: string | null = null;
 function createPaletteActionGuard(): () => boolean {
+  cancelPalettePreview();
   closeNeoDialogs('palette');
   const isCurrent = createNeoLifecycleGuard();
   const mode = getThemeMode();
@@ -54,6 +54,7 @@ function initPlan(plan: Plan, config: Config): void {
   }
 }
 function destroyPaletteEffects(): void {
+  cancelPalettePreview();
   destroyFree();
   destroyRandom();
   destroyBaseCustom();
@@ -84,7 +85,7 @@ function restorePalette(): void {
     scheduleFreeColorRestore();
   }
 }
-export function switchToPreset(key: string): void {
+function switchToPreset(key: string): void {
   const canApply = createPaletteActionGuard();
   loadConfig().then(() => {
     if (!canApply()) return;
@@ -99,6 +100,13 @@ export function switchToPreset(key: string): void {
       initHighContrast(config);
     });
   }).catch(() => {});
+}
+export function enableFreeFromSettings(): void {
+  const mode = getThemeMode();
+  if (getCurrentPlan(getConfig(), mode) === 'free') return;
+  paletteActionRevision++;
+  void saveConfig({ [`color-plan-${mode}`]: 'free' });
+  restorePalette();
 }
 export function switchToPlan(plan: Plan): void {
   const canApply = createPaletteActionGuard();
@@ -242,9 +250,9 @@ function createPresetSearch(presets: Preset[], i18n: Record<string, string>, onC
   };
   const resultsItem: MenuItem = {
     type: 'empty',
-    label: '<div class="neo-presets-search-results fn__none" id="neo-presets-search-results" style="margin-top: 4px; max-height: 50vh; overflow-y: auto" role="listbox"></div>',
+    label: '<div class="fn__none" id="neo-presets-search-results" style="margin-top: 4px; max-height: 50vh; overflow-y: auto" role="listbox"></div>',
     bind: (element) => {
-      results = element.querySelector<HTMLElement>('.neo-presets-search-results')!;
+      results = element.querySelector<HTMLElement>('#neo-presets-search-results')!;
       results.setAttribute('aria-label', i18n.colorScheme);
     },
   };
@@ -325,11 +333,13 @@ export function getPresetMenuItems(i18n: Record<string, string>, onClose: () => 
   }
   return items;
 }
-export function handleColorInput(value: string, cssVar: string, colorKey: ReturnType<typeof getBaseCustomColorKey>, plan: Plan): void {
-  document.documentElement.style.setProperty(cssVar, value);
+function handleColorInput(target: HTMLInputElement): void {
+  const value = target.value;
   const mode = getThemeMode();
-  const configKey: 'color-plan-light' | 'color-plan-dark' = mode === 'dark' ? 'color-plan-dark' : 'color-plan-light';
-  saveConfig({ [colorKey]: value, [configKey]: plan }, 200);
+  const colorKey = getBaseCustomColorKey(mode);
+  const configKey = mode === 'dark' ? 'color-plan-dark' : 'color-plan-light';
+  queuePalettePreview(target, '--neo-base', value);
+  saveConfig({ [colorKey]: value, [configKey]: 'basecustom' }, 200);
 }
 let menuListenerInitialized = false;
 let inputHandler: ((e: Event) => void) | null = null;
@@ -354,16 +364,16 @@ export function bindPaletteSliderReset(element: HTMLElement, defaultValue: numbe
     if (event.key === 'Enter' || event.key === ' ') reset(event);
   });
 }
-function handleSliderInput(target: HTMLInputElement, cssVar: string, configKey: ReturnType<typeof getSaturationKey> | ReturnType<typeof getBrightnessKey>, label: string): void {
+function handleSliderInput(target: HTMLInputElement, cssVar: string, configKey: ReturnType<typeof getSaturationKey> | ReturnType<typeof getBrightnessKey>, labelPrefix: string): void {
   const num = parseFloat(target.value);
-  document.documentElement.style.setProperty(cssVar, target.value);
+  queuePalettePreview(target, cssVar, target.value);
   const tooltip = target.closest('.b3-tooltips') as HTMLElement | null;
   if (tooltip) {
-    tooltip.setAttribute('aria-label', `${label}：${num.toFixed(2)}`);
+    tooltip.setAttribute('aria-label', `${labelPrefix}${num.toFixed(2)}`);
   }
   saveConfig({ [configKey]: num }, 200);
 }
-export function initPaletteMenuEvents(i18n: Record<string, string>): void {
+function initPaletteMenuEvents(i18n: Record<string, string>): void {
   if (menuListenerInitialized) return;
   menuListenerInitialized = true;
   inputHandler = (e: Event) => {
@@ -372,11 +382,11 @@ export function initPaletteMenuEvents(i18n: Record<string, string>): void {
     if (!menuItem) return;
     const dataId = menuItem.getAttribute('data-id');
     if (dataId === 'neo-basecustom-button' && target instanceof HTMLInputElement && target.type === 'color') {
-      handleColorInput(target.value, '--neo-base', getBaseCustomColorKey(getThemeMode()), 'basecustom');
+      handleColorInput(target);
     } else if (dataId === 'neo-saturation-button' && target instanceof HTMLInputElement && target.type === 'range') {
-      handleSliderInput(target, '--neo-saturation', getSaturationKey(getThemeMode()), i18n.saturation);
+      handleSliderInput(target, '--neo-saturation', getSaturationKey(getThemeMode()), i18n.saturation + i18n.labelSeparator);
     } else if (dataId === 'neo-brightness-button' && target instanceof HTMLInputElement && target.type === 'range') {
-      handleSliderInput(target, '--neo-brightness', getBrightnessKey(getThemeMode()), i18n.brightness);
+      handleSliderInput(target, '--neo-brightness', getBrightnessKey(getThemeMode()), i18n.brightness + i18n.labelSeparator);
     }
   };
   changeHandler = (e: Event) => {
@@ -384,7 +394,10 @@ export function initPaletteMenuEvents(i18n: Record<string, string>): void {
     if (!(target instanceof HTMLInputElement)) return;
     const dataId = target.closest('[data-id]')?.getAttribute('data-id');
     if ((target.type === 'range' && (dataId === 'neo-saturation-button' || dataId === 'neo-brightness-button'))
-      || (target.type === 'color' && dataId === 'neo-basecustom-button')) flushConfigSave();
+      || (target.type === 'color' && dataId === 'neo-basecustom-button')) {
+      handlePalettePreviewEnd(e);
+      flushConfigSave();
+    }
   };
   clickHandler = (e: Event) => {
     const target = e.target as HTMLElement;
@@ -399,7 +412,8 @@ export function initPaletteMenuEvents(i18n: Record<string, string>): void {
   document.addEventListener('change', changeHandler, true);
   document.addEventListener('click', clickHandler, true);
 }
-export function destroyPaletteMenuEvents(): void {
+function destroyPaletteMenuEvents(): void {
+  cancelPalettePreview();
   flushConfigSave();
   if (changeHandler) {
     document.removeEventListener('change', changeHandler, true);

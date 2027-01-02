@@ -1,6 +1,6 @@
 import type { CoreColors } from '../main/data';
 import type { Preset, ThemeMode } from './definitions';
-export interface PaletteLibraryItem {
+interface PaletteLibraryItem {
   key: string;
   nameKey: string;
   colors: Required<CoreColors>;

@@ -1,7 +1,7 @@
 import { Menu } from 'siyuan';
 import { getPlugin } from './context';
 import { loadConfig } from './data';
-import { bindPaletteSliderReset, createBrightnessSliderHTML, createBaseCustomPickerHTML, createSaturationSliderHTML, defaultBrightness, defaultSaturation, getPresetMenuItems, getBaseCustomColor, onInvertClick, onHighContrastClick, switchToPlan } from '../palette/manager';
+import { bindPaletteSliderReset, createBrightnessSliderHTML, createBaseCustomPickerHTML, createSaturationSliderHTML, defaultBrightness, defaultSaturation, enableFreeFromSettings, getPresetMenuItems, getBaseCustomColor, onInvertClick, onHighContrastClick, switchToPlan } from '../palette/manager';
 import { showBaseFollowBannerSettings } from '../palette/basefollowbanner';
 import { showFreeSettings } from '../palette/free';
 import { showRandomSettings } from '../palette/random';
@@ -10,7 +10,7 @@ import { onSmoothCaretClick, showSmoothCaretSettings } from '../extension/smooth
 import { onFluidCursorClick, showFluidCursorSettings } from '../extension/fluidcursor';
 import { onListBulletLineClick, showListBulletLineSettings } from '../extension/listbulletline';
 import { onFocusBlockIndicatorClick, showFocusBlockIndicatorSettings } from '../extension/focusblockindicator';
-import { onFrostedGlassClick, showFrostedGlassSettings } from '../interface/frostedglass';
+import { onGlassClick, showGlassSettings } from '../interface/glass';
 import { onIdeClick } from '../interface/ide';
 import { onMulticolumnSlashMenuClick, showMulticolumnSlashMenuSettings } from '../appearance/multicolumnslashmenu';
 import { onCardSearchListClick } from '../appearance/cardsearchlist';
@@ -129,7 +129,7 @@ export function buildMenu(
           'free',
           i18n.freePalette,
           i18n.freePaletteSettings,
-          showFreeSettings,
+          () => showFreeSettings(enableFreeFromSettings),
         ),
         click: () => {
           switchToPlan('free');
@@ -268,16 +268,16 @@ export function buildMenu(
         { type: 'separator' as const },
       ] : []),
       {
-        id: 'neo-frostedglass-button',
-        icon: 'iconNeoFrostedGlass',
+        id: 'neo-glass-button',
+        icon: 'iconNeoGlass',
         label: createSettingsMenuLabel(
-          'frostedGlass',
-          i18n.frostedGlass,
-          i18n.frostedGlassSettings,
-          showFrostedGlassSettings,
+          'glass',
+          i18n.glass,
+          i18n.glassSettings,
+          showGlassSettings,
         ),
         click: () => {
-          onFrostedGlassClick();
+          onGlassClick();
           return true;
         },
       },

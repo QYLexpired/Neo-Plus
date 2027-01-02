@@ -18,6 +18,9 @@ interface ActiveResizeSession {
   handle: HTMLElement;
   flexEl: HTMLElement;
   pointerId: number;
+  isCurrent: () => boolean;
+  frame: number | null;
+  width: number;
 }
 let activeResizeSession: ActiveResizeSession | null = null;
 const minWidth = 100;
@@ -42,17 +45,25 @@ let configWidth: number | null = null;
 let topLeftOnlyLastWidth: number | null = null;
 let currentMode: 'topLeftOnly' | 'all' = defaultConfig['verticaltabs-mode'];
 const wndSelector = '.layout__center [data-type="wnd"]';
+function canResize(session: ActiveResizeSession): boolean {
+  return neoFeatureActive && session.isCurrent() && session.handle.isConnected && session.flexEl.isConnected;
+}
+function applyResizeWidth(session: ActiveResizeSession): void {
+  const width = `${session.width}px`;
+  if (session.flexEl.style.width !== width) session.flexEl.style.width = width;
+}
 function finishActiveResize(commitWidth: boolean): void {
   const session = activeResizeSession;
   if (!session) return;
   activeResizeSession = null;
+  session.controller.abort();
+  if (session.frame !== null) cancelAnimationFrame(session.frame);
   if (session.handle.hasPointerCapture(session.pointerId)) {
     session.handle.releasePointerCapture(session.pointerId);
   }
-  session.controller.abort();
-  if (commitWidth && neoFeatureActive && currentMode === 'topLeftOnly' && session.flexEl.isConnected) {
-    topLeftOnlyLastWidth = session.flexEl.getBoundingClientRect().width;
-  }
+  if (!commitWidth || !canResize(session)) return;
+  if (session.frame !== null) applyResizeWidth(session);
+  if (currentMode === 'topLeftOnly') topLeftOnlyLastWidth = session.flexEl.getBoundingClientRect().width;
 }
 function applyVerticalTabsConfig(config: Config): boolean {
   const values = readConfig(config);
@@ -130,6 +141,7 @@ function doUpdateAll(): void {
 }
 function doUpdate(): void {
   if (!neoFeatureActive) return;
+  finishActiveResize(true);
   if (document.body?.classList.contains('body--toolbar-hide') || document.body?.classList.contains('body--window')) {
     clearVerticalTabsLayout();
     return;
@@ -154,31 +166,40 @@ function initResizeHandle(): void {
     e.preventDefault();
     const wnd = target.closest<HTMLElement>('.neo-verticaltabs-wnd');
     if (!wnd) return;
-    const firstFlex = wnd.querySelector<HTMLElement>('.fn__flex:first-child');
-    if (!firstFlex) return;
-    const flexEl = firstFlex;
+    const flexEl = wnd.querySelector<HTMLElement>('.fn__flex:first-child');
+    if (!flexEl) return;
+    finishActiveResize(true);
     const startX = e.clientX;
     const currentWidth = flexEl.getBoundingClientRect().width || defaultWidth;
-    finishActiveResize(true);
     const controller = new AbortController();
     const pointerId = e.pointerId;
-    activeResizeSession = { controller, handle: target, flexEl, pointerId };
-    const finish = (): void => finishActiveResize(true);
-    const onPointerMove = (ev: PointerEvent): void => {
-      if (ev.pointerId !== pointerId || activeResizeSession?.controller !== controller) return;
-      const diff = ev.clientX - startX;
-      let newWidth = currentWidth + diff;
-      newWidth = Math.max(minWidth, Math.min(maxWidth, newWidth));
-      flexEl.style.width = `${newWidth}px`;
+    const session: ActiveResizeSession = {
+      controller, handle: target, flexEl, pointerId,
+      isCurrent: createNeoLifecycleGuard(), frame: null, width: currentWidth,
     };
-    const onPointerEnd = (ev: PointerEvent): void => {
-      if (ev.pointerId === pointerId) finish();
+    activeResizeSession = session;
+    const handleResizeFrame = (): void => {
+      if (activeResizeSession !== session) return;
+      session.frame = null;
+      if (!canResize(session)) return finishActiveResize(false);
+      applyResizeWidth(session);
     };
-    document.addEventListener('pointermove', onPointerMove, { signal: controller.signal });
-    document.addEventListener('pointerup', onPointerEnd, { signal: controller.signal });
-    document.addEventListener('pointercancel', onPointerEnd, { signal: controller.signal });
-    target.addEventListener('lostpointercapture', finish, { signal: controller.signal });
-    window.addEventListener('blur', finish, { signal: controller.signal });
+    const handlePointerMove = (event: PointerEvent): void => {
+      if (event.pointerId !== pointerId || activeResizeSession !== session) return;
+      const width = Math.max(minWidth, Math.min(maxWidth, currentWidth + (event.clientX - startX)));
+      if (width === session.width) return;
+      session.width = width;
+      if (session.frame === null) session.frame = requestAnimationFrame(handleResizeFrame);
+    };
+    const handleResizeEnd = (event: Event): void => {
+      if (event instanceof PointerEvent && event.pointerId !== pointerId) return;
+      if (activeResizeSession === session) finishActiveResize(true);
+    };
+    document.addEventListener('pointermove', handlePointerMove, { signal: controller.signal });
+    document.addEventListener('pointerup', handleResizeEnd, { signal: controller.signal });
+    document.addEventListener('pointercancel', handleResizeEnd, { signal: controller.signal });
+    target.addEventListener('lostpointercapture', handleResizeEnd, { signal: controller.signal });
+    window.addEventListener('blur', handleResizeEnd, { signal: controller.signal });
     target.setPointerCapture(pointerId);
   };
   dblClickHandler = (e: MouseEvent) => {
@@ -188,6 +209,7 @@ function initResizeHandle(): void {
     if (wnd) {
       const firstFlex = wnd.querySelector<HTMLElement>('.fn__flex:first-child');
       if (firstFlex) {
+        finishActiveResize(false);
         firstFlex.style.width = `${configWidth ?? defaultWidth}px`;
         if (currentMode === 'topLeftOnly') {
           topLeftOnlyLastWidth = configWidth ?? defaultWidth;
@@ -296,6 +318,7 @@ export async function showVerticalTabsSettings(): Promise<void> {
       if (nextConfig[key] === initialConfig[key]) delete patch[key];
     }
     if (Object.keys(patch).length > 0) {
+      finishActiveResize(false);
       saveConfig(patch);
       const mode = patch['verticaltabs-mode'];
       const width = patch['verticaltabs-width'];

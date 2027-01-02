@@ -1,6 +1,0 @@
-@mixin contrast-color($var, $property: color, $alpha: 1) {
-    #{$property}: oklch(from var(#{$var}) clamp(0, calc((var(--_contrast-color-l-threshold) - l) * 10000), 1) 0 0 / #{$alpha});
-    @supports (color: oklch(from red calc(sign(l - var(--_contrast-color-l-threshold)) * 1%) c h)) {
-        #{$property}: oklch(from var(#{$var}) var(--_contrast-color-l-limit) clamp(0, calc(c * 0.5 + 0.04 + sign(l - var(--_contrast-color-l-threshold)) * (c * 0.55 + 0.12)), 0.5) h / #{$alpha});
-    }
-}

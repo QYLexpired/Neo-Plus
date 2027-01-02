@@ -60,9 +60,17 @@ export function initNeoIcons(): void {
   addLineIcon('iconNeoFocusBlockIndicator', `
     <path d="M2 8l4 4-4 4M10 12h12"/>
     <path opacity=".72" d="M10 3.5h12M10 20.5h12"/>`);
-  addLineIcon('iconNeoFrostedGlass', `
+  addLineIcon('iconNeoGlass', `
     <rect x="3" y="3" width="18" height="18" rx="3"/>
     <path d="M7 13l6-6M11 16l5-5"/>`);
+  addLineIcon('iconNeoGlassClear', `
+    <rect x="1.75" y="3.75" width="15.5" height="12.5" rx="2.5"/>
+    <rect x="5.75" y="8.25" width="16.5" height="12" rx="6"/>`);
+  addLineIcon('iconNeoGlassFrosted', `
+    <g fill="currentColor" stroke="none">
+      <path d="M4.25 2.9h10.5a3.35 3.35 0 0 1 3.35 3.2q-.9-.2-1.85-.2h-4.5a8.35 8.35 0 0 0-8 10.75A3.35 3.35 0 0 1 .9 13.5V6.25A3.35 3.35 0 0 1 4.25 2.9Z"/>
+      <rect x="4.9" y="7.4" width="18.2" height="13.7" rx="6.85"/>
+    </g>`);
   addLineIcon('iconNeoVerticalTabs', `
     <path d="M5 6V5.5q0-2 2-2h10q2 0 2 2V6M5 18v.5q0 2 2 2h10q2 0 2-2V18"/>
     <rect x="3" y="9" width="18" height="6" rx="2"/>`);

@@ -1,10 +1,11 @@
 import { saveConfig, loadConfig, getConfig, type Config } from '../main/data';
 import { ensureCss, removeCss } from '../modules/cssloader';
 import { featureCss } from '../modules/csschunks';
+import { setSuperFusionFilter } from '../modules/svgfilter';
 import { buildSettingsTitle, Dialog } from '../modules/dialog';
 import { getPlugin } from '../main/context';
 import { isMobile } from '../modules/env';
-import { withViewTransition } from '../modules/viewtransition';
+import { createToggleTransition } from '../modules/viewtransition';
 import { createNeoLifecycleGuard } from '../main/lifecycle';
 const modeOptions = ['blur', 'frostedGlass', 'liquidGlass'] as const;
 const parallaxOptions = ['off', 'depth', 'zoom', 'lock', 'distance', 'pullback', 'reveal', 'defocus'] as const;
@@ -26,7 +27,12 @@ function readConfig(config: Partial<Record<keyof ModuleConfig, unknown>>): Modul
 }
 let neoFeatureActive = false;
 let configRevision = 0;
-let actionRevision = 0;
+const featureTransition = createToggleTransition(enabled => {
+  configRevision += 1;
+  if (enabled) enableSuperFusion();
+  else destroySuperFusion();
+  saveConfig({ 'superfusion': enabled });
+});
 function applySettings(): void {
   const config = readConfig(getConfig());
   const superFusionMode = config['superfusion-mode'];
@@ -40,6 +46,7 @@ function applySettings(): void {
 }
 function enableSuperFusion(): void {
   if (neoFeatureActive) return;
+  setSuperFusionFilter(true);
   ensureCss('interface-superfusion', featureCss['interface-superfusion']);
   document.documentElement.classList.add('neo-superfusion');
   neoFeatureActive = true;
@@ -162,30 +169,17 @@ export function initSuperFusion(): Promise<void> | void {
 }
 export function onSuperFusionClick(): void {
   if (isMobile()) return;
-  configRevision += 1;
-  const revision = ++actionRevision;
-  const shouldEnable = !neoFeatureActive;
-  const isCurrent = createNeoLifecycleGuard();
-  withViewTransition(() => {
-    if (!isCurrent() || revision !== actionRevision) return;
-    configRevision += 1;
-    if (shouldEnable) {
-      enableSuperFusion();
-      saveConfig({ 'superfusion': true });
-    } else {
-      destroySuperFusion();
-      saveConfig({ 'superfusion': false });
-    }
-  });
+  featureTransition.toggle(neoFeatureActive);
 }
 export function destroySuperFusion(): void {
   neoFeatureActive = false;
   configRevision += 1;
-  actionRevision += 1;
+  featureTransition.cancel();
   removeCss('interface-superfusion');
   document.documentElement?.classList.remove('neo-superfusion');
   for (const value of parallaxOptions) {
     document.body?.classList.remove(`neo-superfusion-parallax-${value}`);
   }
   document.body?.classList.remove('neo-superfusion-mode-blur', 'neo-superfusion-mode-frostedglass', 'neo-superfusion-mode-liquidglass', 'neo-superfusion-bannerfade-on');
+  setSuperFusionFilter(false);
 }

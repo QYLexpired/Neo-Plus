@@ -1,4 +1,4 @@
-@use "manager";
+@use "../utils/menu";
 @use "../utils";
 @property --_smoothcaret-aurora-hue {
     syntax: '<number>';
@@ -17,7 +17,7 @@
     --_smoothcaret-rainbow-l: 0.95;
 }
 .neo-smoothcaret {
-    @include manager.extension-common('[data-id="neo-smoothcaret-button"]', '[data-id="neo-extension-button"]');
+    @include menu.menu-active('[data-id="neo-smoothcaret-button"]', '[data-id="neo-extension-button"]');
     .protyle-wysiwyg,
     .protyle-title__input,
     &:not([data-frontend$="mobile"]) body .agent-chat__input-area {
@@ -110,10 +110,6 @@
         #neo-smoothcaret-item {
             --_smoothcaret-fill: oklch(from var(--b3-theme-accent) clamp(0.38, l, 0.78) c h);
             filter: url("#neo-smoothcaret-gilded-filter");
-        }
-        .neo-smoothcaret-material {
-            position: absolute;
-            pointer-events: none;
         }
         .neo-smoothcaret-gilded-dark {
             flood-color: oklch(from var(--b3-theme-accent) clamp(0.12, calc(clamp(0.38, l, 0.78) - 0.2), 0.98) calc(c * 0.95) h);

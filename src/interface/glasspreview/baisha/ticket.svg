@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" font-family="Helvetica Neue, Arial, sans-serif">
+  <defs>
+    <pattern id="wave" width="45" height="9" patternUnits="userSpaceOnUse">
+      <path d="M0 4.5Q11.25-4 22.5 4.5T45 4.5" fill="none" stroke="#b45d35" stroke-width=".85"/>
+    </pattern>
+    <path id="paper" d="M0 0H382A10 10 0 0 0 402 0H506V103A22 22 0 0 0 506 147V250H402A10 10 0 0 0 382 250H0V147A22 22 0 0 0 0 103Z"/>
+    <mask id="punch" maskUnits="userSpaceOnUse" x="-10" y="-10" width="540" height="280">
+      <path fill="#fff" d="M-10-10H530V270H-10Z"/>
+      <circle cx="445.5" cy="205" r="6" fill="#000"/>
+    </mask>
+    <g id="baisha" fill-rule="evenodd" aria-label="BAISHA">
+      <path d="M0 0H13Q23 0 23 8Q23 13 18 15Q24 16 24 23Q24 32 13 32H0ZM7 6V13H12Q16 13 16 9.5T12 6ZM7 18V26H13Q17 26 17 22T13 18Z"/>
+      <path id="capA" d="M27 32L37 0H46L56 32H48.5L47 26H36L34.5 32ZM37.5 20H45.5L41.5 6Z"/>
+      <path d="M60 0H67V32H60ZM79 21Q80 27 86 27Q91 27 91 23C91 17 73 21 73 9Q73 0 85 0Q96 0 97 10H90Q89 5 85 5Q80 5 80 9C80 14 98 11 98 23Q98 32 85 32Q73 32 72 21ZM103 0H110V12.5H120V0H127V32H120V19H110V32H103Z"/>
+      <use href="#capA" x="103"/>
+    </g>
+    <linearGradient id="card" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff2c7"/>
+      <stop offset="0.5" stop-color="#ffde9d"/>
+      <stop offset="1" stop-color="#e5ac61"/>
+    </linearGradient>
+    <linearGradient id="ink" x2="1" y2="1">
+      <stop offset="0" stop-color="#e95629"/>
+      <stop offset="1" stop-color="#c63420"/>
+    </linearGradient>
+    <linearGradient id="desk" x2="1" y2="1">
+      <stop offset="0" stop-color="#163c4a"/>
+      <stop offset="1" stop-color="#0f6576"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="400" fill="url(#desk)"/>
+  <path fill="#167f86" d="M0 0H600V106Q353 64 0 223Z"/>
+  <g transform="translate(72 66) rotate(9 230 126)">
+    <rect width="460" height="264" y="6" rx="6" fill="#09293c"/>
+    <rect width="460" height="264" rx="6" fill="#dc4c2c"/>
+    <rect x="9" y="9" width="442" height="246" rx="3" fill="none" stroke="#ffcb83" stroke-width="2"/>
+    <path fill="none" stroke="#ffcb83" stroke-width="2" d="M18 24H143M18 30H143M319 235H441M319 241H441"/>
+  </g>
+  <g transform="translate(47 76) rotate(-6 253 125)" mask="url(#punch)">
+    <use href="#paper" x="4" y="9" fill="#102638" opacity=".69"/>
+    <use href="#paper" y="4" fill="#ad713e"/>
+    <use href="#paper" fill="url(#card)"/>
+    <path fill="#fff6d3" d="M0 0H382L379 3H3V101L0 103ZM402 0H506L503 3H405Z"/>
+    <path fill="#ffefcb" d="M11 13H377V237H11V155Q49 125 11 95Z"/>
+    <path fill="url(#wave)" opacity=".25" d="M42 66H376V148H42ZM406 9H496V100L479 116V145L496 152V241H406Z"/>
+    <path fill="url(#wave)" opacity=".25" transform="translate(0 141) scale(1 -1)" d="M42 0H376V76H42Z"/>
+    <path fill="none" stroke="#192f38" stroke-width="2" d="M11 13H377V237H11V155Q49 125 11 95ZM11 56H377M25 145H377M11 177H377M133 177V237M236 177V237"/>
+    <path fill="url(#ink)" d="M12 14H376V55H12Z"/>
+    <path fill="#ffefcb" d="M27 35H58L52 44H33ZM34 27H51V33H34ZM38 22H44V26H38Z"/>
+    <path fill="none" stroke="#fff2cf" stroke-width="1.8" d="M26 48Q30 44 34 48T42 48T50 48T58 48"/>
+    <path fill="none" stroke="#172e40" stroke-width="2.8" stroke-linecap="round" stroke-dasharray=".1 6" d="M392 14V238"/>
+    <text x="71" y="41" font-size="18" font-weight="800" letter-spacing="3" fill="#fff0c7">BAY FERRY CO.</text>
+    <path fill="#fff2cf" d="M309 14H376V55H309Z"/>
+    <g fill="#132f3f" font-weight="700">
+      <text x="342" y="46" font-size="32" text-anchor="middle">07</text>
+      <g transform="translate(40 96)" fill-rule="evenodd" aria-label="PORT">
+        <path d="M0 32V0H12Q24 0 24 11Q24 22 12 22H7V32ZM7 6V16H12Q17 16 17 11T12 6Z"/>
+        <path d="M27 14Q27 0 40 0Q53 0 53 14V18Q53 32 40 32Q27 32 27 18ZM34 14V18Q34 26 40 26Q46 26 46 18V14Q46 6 40 6Q34 6 34 14Z"/>
+        <path d="M58 32V0H71Q82 0 82 10Q82 17 76 19L84 32H76L69 20H65V32ZM65 6V14H71Q75 14 75 10T71 6ZM85 0H110V6H101V32H94V6H85Z"/>
+      </g>
+      <use href="#baisha" x="201" y="96"/>
+      <path fill="none" stroke="#df4827" stroke-width="5" d="M161 112H188M178 101L189 112 178 123"/>
+      <g font-size="12" letter-spacing="1.6">
+        <text x="40" y="84">FROM</text><text x="201" y="84">TO</text>
+        <text x="30" y="166">ONE WAY</text><text x="255" y="166">ADULT FARE</text>
+      </g>
+      <path stroke="#d14c2c" stroke-width="1.6" d="M116 161H170M191 161H240"/>
+      <path fill="#d14c2c" d="M180 155L186 161 180 167 174 161Z"/>
+      <g text-anchor="middle">
+        <g font-size="12" letter-spacing="1.4">
+          <text x="72" y="195">SAILING</text><text x="184" y="195">PIER</text><text x="306" y="195">CLASS</text>
+        </g>
+        <g font-size="27" letter-spacing=".6">
+          <text x="72" y="226">08:30</text><text x="184" y="226">03</text><text x="306" y="226">DECK</text>
+        </g>
+      </g>
+    </g>
+    <g fill="#bd4026" font-weight="700" text-anchor="middle">
+      <text x="452" y="35" font-size="19" letter-spacing="3">MAY</text>
+      <text x="451" y="82" font-size="53">17</text>
+      <path fill="none" stroke="#bd4026" stroke-width="1.5" d="M411 94H490M411 146H490"/>
+      <text x="445" y="113" font-size="12" letter-spacing="2">TICKET</text>
+      <text x="445" y="135" font-size="18" font-family="Courier New, monospace" letter-spacing="1">17485</text>
+    </g>
+    <path fill="none" stroke="#b87537" stroke-width="1.6" d="M411 12H493V80M411 237H493V218"/>
+    <path fill="none" stroke="#aa5429" stroke-width="4" stroke-dasharray="1 3 4 2 2 2 1 3" d="M415 143H475"/>
+    <g transform="translate(451 187) scale(.82) rotate(17)" fill="#16596c" opacity=".82">
+      <circle r="40" fill="none" stroke-dasharray="65 2 18 1" stroke="#16596c" stroke-width="3"/>
+      <circle r="34" fill="none" stroke="#16596c" stroke-width="1.3"/>
+      <path fill="none" stroke="#16596c" stroke-width="2" d="M-32-12H32M-32 12H32"/>
+      <text y="7" text-anchor="middle" font-weight="800" font-size="18" letter-spacing="1">PAID</text>
+      <path d="M0-31L3-25 10-24 5-20 6-14 0-17-6-14-5-20-10-24-3-25Z"/>
+      <circle cy="23" r="9" stroke="#9e753d" stroke-width="2" fill="none"/>
+    </g>
+  </g>
+</svg>

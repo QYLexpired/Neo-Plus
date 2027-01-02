@@ -1,5 +1,5 @@
 import type { PresetTextureSettingValue } from '../main/data';
-export interface TextureSettingCssBinding {
+interface TextureSettingCssBinding {
   cssVar: `--${string}`;
   toCss: (value: PresetTextureSettingValue) => string;
 }
@@ -9,7 +9,7 @@ interface TextureSettingBase {
   tipKey: string;
   css?: readonly TextureSettingCssBinding[];
 }
-export interface TextureSelectSetting extends TextureSettingBase {
+interface TextureSelectSetting extends TextureSettingBase {
   type: 'select';
   defaultValue: string;
   options: readonly {

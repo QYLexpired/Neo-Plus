@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400">
+  <defs>
+    <g id="cell">
+      <path fill="none" stroke="#638f8e" stroke-width="4.5" stroke-linejoin="round" d="M0 0L48 24V72L0 96-48 72V24Z"/>
+    </g>
+    <g id="tree">
+      <path fill="#449483" d="M-44 57L-41 28Q-39 2-20-3L22-9Q51-6 42 20L44 57Z"/>
+      <path fill="url(#leaves)" d="M-42 41Q-42 28-37 23C-52 15-43-2-29-1Q-31-16-15-16C-9-33 13-31 16-20Q35-24 33-5Q46-4 43 10Q34 3 27 15Q16 10 13 24Q-2 15-8 32Q-22 23-26 39Z"/>
+      <path fill="#d6ee9f" d="M-41 9Q-39-1-29-1Q-30-17-15-16C-9-31 9-31 14-21Q2-24-1-13Q-11-16-14-6Q-23-9-24 2Q-34 0-41 9Z"/>
+      <path fill="#408477" d="M-8 57L-7 38Q-25 23-30 12L-17 26-18 10-14 28-7 33-4 0-3 26Q13 13 17-4L16 8 30 1Q14 12 10 19L-3 32-3 43 24 25-3 48-2 57Z"/>
+    </g>
+    <g id="b">
+      <path fill="#d86f7d" d="M-14 3Q-17-7-7-6Q-9-17 1-15Q10-14 8-6Q18-6 15 4Q13 9 9 8C12 17 1 20-2 13Q-12 19-12 9Z"/>
+      <path fill="url(#bloom)" d="M-4-2C-15-16 10-23 6-5C18-13 21 6 8 5C15 17-2 19-2 8C-10 20-19 4-9 2C-23 0-11-14-4-2Z"/>
+      <path fill="none" stroke="#fff4ce" stroke-width="1.6" d="M0 0L1 8M0 0L8 3M0 0L5-7M0 0L-5-7M0 0L-8 3"/>
+      <circle cx="0" cy="0" r="3.6" fill="#ffdf89"/>
+    </g>
+    <clipPath id="frame">
+      <path fill="#102f32" d="M180 25H420L529 134V266L420 375H180L71 266V134Z"/>
+    </clipPath>
+    <linearGradient id="leaves" x2="1" y2="1">
+      <stop offset="0" stop-color="#c0e98f"/>
+      <stop offset="0.5" stop-color="#86ce91"/>
+      <stop offset="1" stop-color="#58ae90"/>
+    </linearGradient>
+    <linearGradient id="air" x2="1" y2="1">
+      <stop offset="0" stop-color="#8cd4dc"/>
+      <stop offset="1" stop-color="#e9faf6"/>
+    </linearGradient>
+    <linearGradient id="bloom" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffbcb0"/>
+      <stop offset="0.5" stop-color="#ff8891"/>
+      <stop offset="1" stop-color="#f57282"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="600" height="400" fill="#fffdf2"/>
+  <path fill="#e3f4e8" d="M0 0H600V44L0 119Z"/>
+  <g clip-path="url(#frame)">
+    <rect x="0" y="0" width="600" height="400" fill="url(#air)"/>
+    <path fill="#e9faf6" d="M0 216Q170 130 374 190T600 194V400H0Z"/>
+    <use href="#tree" transform="translate(354 368) rotate(0) scale(1.65)"/>
+    <use href="#tree" transform="translate(466 317) rotate(0) scale(2.25)"/>
+    <use href="#tree" transform="translate(262 378) rotate(0) scale(1.5)"/>
+    <use href="#cell" transform="translate(48 -72) rotate(0) scale(1)"/>
+    <use href="#cell" transform="translate(0 0) rotate(0) scale(1)"/>
+    <use href="#cell" transform="translate(48 72) rotate(0) scale(1)"/>
+    <use href="#cell" transform="translate(0 144) rotate(0) scale(1)"/>
+    <use href="#cell" transform="translate(48 216) rotate(0) scale(1)"/>
+    <use href="#cell" transform="translate(0 288) rotate(0) scale(1)"/>
+    <use href="#cell" transform="translate(48 360) rotate(0) scale(1)"/>
+    <use href="#cell" transform="translate(144 -72) rotate(0) scale(1)"/>
+    <use href="#cell" transform="translate(96 0) rotate(0) scale(1)"/>
+    <use href="#cell" transform="translate(144 72) rotate(0) scale(1)"/>
+    <use href="#cell" transform="translate(96 144) rotate(0) scale(1)"/>
+    <use href="#cell" transform="translate(144 216) rotate(0) scale(1)"/>
+    <use href="#cell" transform="translate(96 288) rotate(0) scale(1)"/>
+    <use href="#cell" transform="translate(144 360) rotate(0) scale(1)"/>
+    <use href="#cell" transform="translate(240 -72) rotate(0) scale(1)"/>
+    <use href="#cell" transform="translate(192 0) rotate(0) scale(1)"/>
+    <use href="#cell" transform="translate(240 72) rotate(0) scale(1)"/>
+    <use href="#cell" transform="translate(192 144) rotate(0) scale(1)"/>
+    <use href="#cell" transform="translate(240 216) rotate(0) scale(1)"/>
+    <use href="#cell" transform="translate(192 288) rotate(0) scale(1)"/>
+    <use href="#cell" transform="translate(240 360) rotate(0) scale(1)"/>
+    <use href="#cell" transform="translate(336 -72) rotate(0) scale(1)"/>
+    <use href="#cell" transform="translate(288 0) rotate(0) scale(1)"/>
+    <use href="#cell" transform="translate(336 72) rotate(0) scale(1)"/>
+    <use href="#cell" transform="translate(288 144) rotate(0) scale(1)"/>
+    <use href="#cell" transform="translate(336 216) rotate(0) scale(1)"/>
+    <use href="#cell" transform="translate(288 288) rotate(0) scale(1)"/>
+    <use href="#cell" transform="translate(336 360) rotate(0) scale(1)"/>
+    <use href="#cell" transform="translate(432 -72) rotate(0) scale(1)"/>
+    <use href="#cell" transform="translate(384 0) rotate(0) scale(1)"/>
+    <use href="#cell" transform="translate(432 72) rotate(0) scale(1)"/>
+    <use href="#cell" transform="translate(384 144) rotate(0) scale(1)"/>
+    <use href="#cell" transform="translate(432 216) rotate(0) scale(1)"/>
+    <use href="#cell" transform="translate(384 288) rotate(0) scale(1)"/>
+    <use href="#cell" transform="translate(432 360) rotate(0) scale(1)"/>
+    <use href="#cell" transform="translate(528 -72) rotate(0) scale(1)"/>
+    <use href="#cell" transform="translate(480 0) rotate(0) scale(1)"/>
+    <use href="#cell" transform="translate(528 72) rotate(0) scale(1)"/>
+    <use href="#cell" transform="translate(480 144) rotate(0) scale(1)"/>
+    <use href="#cell" transform="translate(528 216) rotate(0) scale(1)"/>
+    <use href="#cell" transform="translate(480 288) rotate(0) scale(1)"/>
+    <use href="#cell" transform="translate(528 360) rotate(0) scale(1)"/>
+  </g>
+  <path fill="none" stroke="#537f7b" stroke-width="16" d="M180 25H420L529 134V266L420 375H180L71 266V134Z"/>
+  <path fill="none" stroke="#d2ece2" stroke-width="4" d="M180 25H420L529 134V266L420 375H180L71 266V134Z"/>
+  <path fill="#644c54" d="M0 354Q64 322 95 298Q142 293 174 279Q214 260 264 204L327 183Q371 160 402 119Q389 145 343 181Q422 172 469 159Q434 176 335 195L276 216Q242 258 187 294Q259 298 341 251Q276 303 242 303L123 318Q74 349 0 391ZM96 306Q122 227 119 186L102 122Q146 182 128 251L210 146Q188 194 126 277Z"/>
+  <path fill="#a57164" d="M0 354Q64 322 95 298L139 291 92 307 59 331 72 317 0 367ZM118 258L125 201 115 156 132 189ZM162 288Q209 265 264 204L301 193 267 210 214 265Z"/>
+  <path fill="none" stroke="#644c54" stroke-width="4" d="M173 285Q219 245 214 204M313 195L334 153M371 178Q408 183 435 199M131 194L154 140M267 290L303 294"/>
+  <path fill="#ed7885" d="M394 125Q390 103 407 106Q416 114 394 125ZM328 155Q318 131 336 136Q344 142 328 155ZM102 131Q84 111 102 110Q111 113 102 131ZM464 161Q480 138 488 154Q488 164 464 161ZM428 196Q450 187 449 201Q443 213 428 196Z"/>
+  <use href="#b" transform="translate(154 140) scale(.75)"/>
+  <use href="#b" transform="translate(214 207) scale(.58)"/>
+  <use href="#b" transform="translate(302 293) scale(.63)"/>
+  <use href="#b" transform="translate(326 165) scale(.45)"/>
+  <use href="#b" transform="translate(74 316) rotate(0) scale(1)"/>
+  <use href="#b" transform="translate(119 220) rotate(0) scale(0.82)"/>
+  <use href="#b" transform="translate(163 234) rotate(0) scale(1.1)"/>
+  <use href="#b" transform="translate(185 180) rotate(0) scale(0.78)"/>
+  <use href="#b" transform="translate(228 249) rotate(0) scale(1.3)"/>
+  <use href="#b" transform="translate(282 210) rotate(0) scale(1)"/>
+  <use href="#b" transform="translate(302 189) rotate(0) scale(0.6)"/>
+  <use href="#b" transform="translate(377 174) rotate(0) scale(1.2)"/>
+  <use href="#b" transform="translate(432 159) rotate(0) scale(0.68)"/>
+  <use href="#b" transform="translate(365 143) rotate(0) scale(0.77)"/>
+  <use href="#b" transform="translate(265 295) rotate(0) scale(0.83)"/>
+  <use href="#b" transform="translate(149 292) rotate(0) scale(1.3)"/>
+  <use href="#b" transform="translate(114 157) rotate(0) scale(0.61)"/>
+  <use href="#b" transform="translate(91 338) rotate(0) scale(0.74)"/>
+  <path fill="#ff9199" d="M324 249q14-10 13-2t-13 2M403 273q-6-13 2-11t-2 11M345 325q-10-9-12-2t12 2M485 171q9 9 12 2t-12-2"/>
+  <path fill="#ffd2bf" d="M332 248l-6 1 8 2ZM405 264l-2 7 4-5Z"/>
+</svg>

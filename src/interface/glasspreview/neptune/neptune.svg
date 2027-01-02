@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -70 640 430">
+  <defs>
+    <clipPath id="front"><path d="M-300 0H300V46H-300Z"/></clipPath>
+    <clipPath id="disc"><circle r="145"/></clipPath>
+    <path id="star" d="M0-14L2-2 11 0 2 2 0 14-2 2-11 0-2-2Z"/>
+    <g id="rings" fill="none">
+      <ellipse rx="298" ry="43" stroke="#9ccfe5" stroke-width="2"/>
+      <ellipse rx="284" ry="39" stroke="#ffcd82" stroke-width="2.5"/>
+      <ellipse rx="263" ry="32" stroke="#719cc9"/>
+    </g>
+    <radialGradient id="limb" cx=".29" cy=".24" r=".8">
+      <stop offset="0" stop-color="#b4f6ff" stop-opacity=".32"/>
+      <stop offset="0.25" stop-color="#6cd6ff" stop-opacity=".16"/>
+      <stop offset="0.5" stop-color="#2976ee" stop-opacity="0"/>
+      <stop offset="0.75" stop-color="#061441" stop-opacity=".24"/>
+      <stop offset="1" stop-color="#050f36" stop-opacity=".84"/>
+    </radialGradient>
+    <linearGradient id="night" x2="1" y2="1">
+      <stop offset="0" stop-color="#0a1531"/>
+      <stop offset="1" stop-color="#173466"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#night)" d="M0-70H640V360H0Z"/>
+  <path fill="#1b3664" d="M0 266L608 0H640V49L0 324Z"/>
+  <path fill="#264779" d="M0 290L640 31V47L0 314Z"/>
+  <g fill="#ffeab7">
+    <use href="#star" x="62" y="131"/><use href="#star" x="528" y="274"/>
+    <use href="#star" transform="translate(228 38) scale(.6)"/>
+    <circle cx="32" cy="198" r="2"/><circle cx="166" cy="189" r="3"/><circle cx="86" cy="38" r="2"/>
+    <circle cx="219" cy="314" r="2"/><circle cx="122" cy="330" r="3"/><circle cx="465" cy="17" r="2"/>
+    <circle cx="581" cy="192" r="3"/><circle cx="612" cy="323" r="2"/><circle cx="503" cy="222" r="2"/>
+  </g>
+  <path fill="#8fbfdf" d="M34 66h4v4h-4ZM193 145h3v3h-3ZM476 302h4v4h-4ZM537 184h3v3h-3ZM56 329h4v4h-4ZM589 236h3v3h-3ZM161 47h5v5h-5Z"/>
+  <g transform="translate(-5 36)">
+    <circle cx="135" cy="112" r="31" fill="#fbb953"/>
+    <path fill="#ed6036" d="M123 83A31 31 0 1 1 109 129Q154 131 123 83Z"/>
+    <path fill="#ffecad" d="M105 114Q103 89 128 82Q111 91 105 114Z"/>
+    <circle cx="122" cy="105" r="5" fill="#ef8a3e"/>
+    <circle cx="130" cy="118" r="3" fill="#ef8a3e"/>
+  </g>
+  <g transform="translate(340 191) rotate(-19)">
+    <use href="#rings"/>
+    <g clip-path="url(#disc)">
+      <circle r="145" fill="#578ede"/>
+      <path fill="#87d7ef" d="M-150-150H150V-81Q0-133-150-71Z"/>
+      <path fill="#2c65c8" d="M-150-65Q-10-121 150-62V150H-150Z"/>
+      <path fill="#4e9ee6" d="M-150-54Q0-106 150-52Q14-92-150-43ZM-150-31Q-62-54 61-42L5-39Q-56-40-150-18Z"/>
+      <path fill="#1949a5" d="M-150 9Q0-22 150 5V150H-150Z"/>
+      <path fill="#316dd1" d="M-150 43C-49 15 39 19 150 39V82Q10 58-150 97Z"/>
+      <path fill="#122f75" d="M-150 112Q-18 58 150 107V150H-150Z"/>
+      <path fill="#a1def4" d="M-126-70Q-82-94-28-88L-56-84-45-82ZM-126 79Q-72 56-1 62L-38 66-28 68Z"/>
+      <path fill="#fff2d1" d="M-98-38Q-77-51-53-49Q-40-55-18-52L25-50Q-7-49-31-44L-26-47ZM-71 55L-32 46-13 47 5 43 43 45Z"/>
+      <path fill="#66b9ee" d="M-138 30Q-51 4 64 16Q-71 9-138 30ZM-110 95Q-15 66 96 85L31 81Q-18 79-110 95Z"/>
+      <path fill="#163b88" d="M-76 69C-63 49-15 49-14 61S-61 80-76 69Z"/>
+      <path fill="#0f285f" d="M-69 68Q-49 51-19 60Q-41 57-51 67L-30 67Q-51 74-69 68Z"/>
+      <path fill="#fff2d1" d="M-58 77L-30 72-36 75-2 69-17 75ZM35-75L60-74 54-77 107-62 69-68Z"/>
+      <path fill="none" stroke="#91dbf1" stroke-width="2" d="M-134-52Q-42-93 69-74M-85 113Q-19 93 37 99"/>
+      <path fill="#71baf5" d="M-120-18Q-48-39 91-21Q34-27 19-24L34-23Q-22-29-120-18ZM-60 33Q-3 21 114 41L58 36 79 40Z"/>
+      <path fill="#c3eeff" d="M-117-7Q-82-16-28-12L-59-10-53-8ZM42 50L83 51 74 53 95 56Z"/>
+      <path fill="#091e56" opacity=".38" d="M-31-145C88-102 103 83-62 142L150 150V-150Z"/>
+    </g>
+    <circle r="145" fill="url(#limb)"/>
+    <path fill="#aee0ed" d="M-144 17A145 145 0 0 1 8-145Q-133-132-144 17Z"/>
+    <path fill="none" stroke="#091e56" opacity=".54" stroke-width="5" d="M-139 44Q0 55 139 44"/>
+    <use href="#rings" clip-path="url(#front)"/>
+  </g>
+</svg>

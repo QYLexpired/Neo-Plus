@@ -78,36 +78,23 @@ function getSelectionStartNode(range: Range): Node | null {
   return null;
 }
 function runSelectionUpdate(clickTarget?: HTMLElement | null): void {
-  const selection = window.getSelection();
+  let node: Node | null = clickTarget ?? null;
+  if (!node) {
+    const selection = window.getSelection();
+    const range = selection && getEffectiveSelectionRange(selection);
+    node = range ? getSelectionStartNode(range) : null;
+    if (node && node.nodeType !== Node.ELEMENT_NODE) node = node.parentElement;
+  }
   const currentListItems: HTMLElement[] = [];
-  if (clickTarget) {
-    let node: Node | null = clickTarget;
-    while (node) {
-      const element = node as HTMLElement;
-      if (element.dataset?.type === 'NodeListItem') {
-        currentListItems.push(element);
-      }
-      if (element.classList?.contains('protyle-wysiwyg')) {
-        break;
-      }
-      node = element.parentElement;
+  while (node) {
+    const element = node as HTMLElement;
+    if (element.dataset?.type === 'NodeListItem') {
+      currentListItems.push(element);
     }
-  } else if (selection) {
-    const range = getEffectiveSelectionRange(selection);
-    let node: Node | null = range ? getSelectionStartNode(range) : null;
-    while (node && node.nodeType !== Node.ELEMENT_NODE) {
-      node = node.parentElement;
+    if (element.classList?.contains('protyle-wysiwyg')) {
+      break;
     }
-    while (node) {
-      const element = node as HTMLElement;
-      if (element.dataset?.type === 'NodeListItem') {
-        currentListItems.push(element);
-      }
-      if (element.classList?.contains('protyle-wysiwyg')) {
-        break;
-      }
-      node = element.parentElement;
-    }
+    node = element.parentElement;
   }
   const currentSet = new Set(currentListItems);
   lastMarkedItems.forEach((item) => {

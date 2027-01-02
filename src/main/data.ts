@@ -1,7 +1,7 @@
 import { showMessage, type Plugin } from 'siyuan';
 import { getPlugin } from './context';
 import { createNeoLifecycleGuard } from './lifecycle';
-export const configKey = 'config';
+const configKey = 'config';
 export type CustomImageConfigKey =
   | 'customimage-info'
   | 'customimage-blur'
@@ -48,8 +48,8 @@ const booleanConfigKeys = [
   'element-heading-colored',
   'element-heading-colored-outline',
   'element-heading-level',
-  'frostedglass',
-  'frostedglass-luminous',
+  'glass',
+  'glass-luminous',
   'verticaltabs',
   'superfusion',
   'superfusion-bannerfade',
@@ -101,7 +101,9 @@ export interface Config extends Partial<Record<(typeof booleanConfigKeys)[number
   'element-heading-colored-color-style'?: 'soft' | 'default' | 'vivid';
   'element-heading-colored-initial-hue-rule'?: 'theme' | 'fixed' | 'accent';
   'element-heading-colored-initial-hue'?: number;
-  'frostedglass-scope'?: 'light' | 'global';
+  'glass-material'?: 'liquid' | 'frosted';
+  'glass-variant'?: 'clear' | 'balanced' | 'light' | 'heavy';
+  'glass-scope'?: 'light' | 'global';
   'verticaltabs-mode'?: 'topLeftOnly' | 'all';
   'verticaltabs-width'?: number;
   'superfusion-parallax'?: 'off' | 'depth' | 'zoom' | 'lock' | 'distance' | 'pullback' | 'reveal' | 'defocus';
@@ -110,9 +112,9 @@ export interface Config extends Partial<Record<(typeof booleanConfigKeys)[number
 export type ConfigSaveResult = 'saved' | 'temporary' | false;
 let configCache: Config = {};
 let configFileContent: string | null = null;
-let configFileNeedsMigration = false;
 const configKeyRevisions = new Map<keyof Config, number>();
 let pendingLoadConfig: Promise<Config> | null = null;
+const reportedReadFailures = new WeakSet<Promise<Config>>();
 let configLoaded = false;
 interface ConfigSaveWaiter {
   revision: number;
@@ -131,9 +133,6 @@ function serializeConfig(value: unknown): string {
     return Object.fromEntries(Object.keys(item).sort().map(key => [key, item[key]]));
   });
 }
-function getPluginOrNull() {
-  return getPlugin();
-}
 function resolveConfigSaveWaiters(revision: number, result: ConfigSaveResult): void {
   const pendingWaiters: ConfigSaveWaiter[] = [];
   for (const waiter of configSaveWaiters) {
@@ -145,12 +144,22 @@ function resolveConfigSaveWaiters(revision: number, result: ConfigSaveResult): v
   }
   configSaveWaiters = pendingWaiters;
 }
+function reportConfigSaveFailure(plugin: Plugin, read?: Promise<Config>): void {
+  if (read) {
+    if (reportedReadFailures.has(read)) return;
+    reportedReadFailures.add(read);
+  }
+  showMessage(plugin.i18n.configSaveFailed);
+}
 async function flushConfigSaves(): Promise<void> {
   try {
     while (persistedConfigRevision < configRevision && configSaveTimer === null) {
       let revision = configRevision;
+      let read: Promise<Config> | undefined;
       try {
-        await readConfig();
+        read = readConfig();
+        await read;
+        read = undefined;
         if (persistedConfigRevision >= configRevision || configSaveTimer !== null) break;
         revision = configRevision;
         const snapshot = { ...configCache };
@@ -159,7 +168,6 @@ async function flushConfigSaves(): Promise<void> {
         if (!plugin) throw new Error();
         await plugin.saveData(configKey, snapshot);
         configFileContent = content;
-        configFileNeedsMigration = false;
         persistedConfigRevision = revision;
         for (const [key, changedAt] of configKeyRevisions) {
           if (changedAt <= revision) configKeyRevisions.delete(key);
@@ -168,7 +176,7 @@ async function flushConfigSaves(): Promise<void> {
       } catch {
         const plugin = configSavePlugin;
         if (plugin && configSaveWaiters.some(waiter => waiter.revision <= revision && waiter.isCurrent())) {
-          showMessage(plugin.i18n.configSaveFailed);
+          reportConfigSaveFailure(plugin, read);
         }
         resolveConfigSaveWaiters(revision, 'temporary');
         if (configRevision <= revision) break;
@@ -201,55 +209,51 @@ export function flushConfigSave(): void {
   configSaveLoop.catch(() => {});
 }
 export function saveConfig(patch: Partial<Config>, delay = 0): Promise<ConfigSaveResult> {
-  const plugin = getPluginOrNull();
+  const plugin = getPlugin();
   if (!plugin) return Promise.resolve(false);
   configCache = { ...configCache, ...patch };
   return enqueueConfigSave(plugin, Object.keys(patch) as Array<keyof Config>, delay);
 }
 export async function saveConfigIfUnchanged(patch: Partial<Config>, expected: Partial<Config>, canSave?: () => boolean): Promise<ConfigSaveResult> {
   const isCurrent = createNeoLifecycleGuard();
-  await loadConfig();
-  if (!isCurrent() || canSave?.() === false) return false;
-  if (!configLoaded) throw new Error();
-  if (!getPluginOrNull() || (Object.keys(expected) as Array<keyof Config>).some(key => configCache[key] !== expected[key])) return false;
+  const isValid = () => isCurrent() && canSave?.() !== false;
+  while (configSaveLoop) {
+    await configSaveLoop;
+    if (!isValid()) return false;
+  }
+  let read: Promise<Config> | undefined;
+  try {
+    read = readConfig();
+    await read;
+  } catch (error) {
+    const plugin = getPlugin();
+    if (!plugin || !isValid()) return false;
+    reportConfigSaveFailure(plugin, read);
+    throw error;
+  }
+  if (!isValid() || !getPlugin()) return false;
+  if ((Object.keys(expected) as Array<keyof Config>).some(key => configCache[key] !== expected[key])) return false;
   return saveConfig(patch);
 }
 export function getConfig(): Config {
   return configCache;
 }
-function scheduleConfigMigration(plugin: Plugin): void {
-  if (configFileNeedsMigration && configSaveWaiters.length === 0) {
-    void enqueueConfigSave(plugin, []);
-  }
-}
 function readConfig(): Promise<Config> {
   if (pendingLoadConfig) return pendingLoadConfig;
-  const plugin = getPluginOrNull();
+  const plugin = getPlugin();
   if (!plugin) return Promise.reject(new Error());
   pendingLoadConfig = plugin.loadData<Record<string, unknown> | null>(configKey).then(data => {
     const loaded: Config = { ...data };
     const content = serializeConfig(loaded);
-    if (configFileContent === content) {
-      scheduleConfigMigration(plugin);
-      return configCache;
-    }
+    if (configFileContent === content) return configCache;
     if (configFileContent !== null) {
       configKeyRevisions.clear();
       persistedConfigRevision = configRevision;
       resolveConfigSaveWaiters(configRevision, false);
     }
     configFileContent = content;
-    configFileNeedsMigration = false;
     for (const key of booleanConfigKeys) {
-      const value = data?.[key];
-      if (typeof value === 'boolean') continue;
-      const legacyValue = typeof value === 'string' ? value.toLowerCase() : undefined;
-      if (legacyValue === 'on' || legacyValue === 'off') {
-        loaded[key] = legacyValue === 'on';
-        configFileNeedsMigration = true;
-      } else {
-        delete loaded[key];
-      }
+      if (typeof loaded[key] !== 'boolean') delete loaded[key];
     }
     for (const key of Object.keys(loaded) as Array<keyof Config>) {
       if (serializeConfig(loaded[key]) === serializeConfig(configCache[key])) {
@@ -257,15 +261,10 @@ function readConfig(): Promise<Config> {
       }
     }
     for (const key of configKeyRevisions.keys()) {
-      if (Object.prototype.hasOwnProperty.call(configCache, key)) {
-        Object.assign(loaded, { [key]: configCache[key] });
-      } else {
-        delete loaded[key];
-      }
+      Object.assign(loaded, { [key]: configCache[key] });
     }
     configCache = loaded;
     configLoaded = true;
-    scheduleConfigMigration(plugin);
     return configCache;
   }).finally(() => { pendingLoadConfig = null; });
   return pendingLoadConfig;
@@ -273,14 +272,4 @@ function readConfig(): Promise<Config> {
 export function loadConfig(): Promise<Config> {
   if (configLoaded && configSaveLoop && !pendingLoadConfig) return Promise.resolve(configCache);
   return readConfig().catch(() => configCache);
-}
-export function deleteConfigKeys(keys: string[]): Promise<ConfigSaveResult> {
-  const plugin = getPluginOrNull();
-  if (!plugin) return Promise.resolve(false);
-  const nextConfig = { ...configCache } as Record<string, unknown>;
-  for (const k of keys) {
-    delete nextConfig[k];
-  }
-  configCache = nextConfig as Config;
-  return enqueueConfigSave(plugin, keys as Array<keyof Config>);
 }

@@ -1,6 +1,6 @@
-@use "manager";
+@use "../utils/menu";
 .neo-texture-customimage {
-    @include manager.texture-common('[data-id="neo-texture-customimage-button"]', '[data-id="neo-texture-button"]');
+    @include menu.menu-active('[data-id="neo-texture-customimage-button"]', '[data-id="neo-texture-button"]');
     body {
         opacity: var(--_customimage-layout-opacity);
     }
